@@ -1,0 +1,31 @@
+"""Build the portable game. Python 3.9 or later, no external libraries required."""
+from pathlib import Path
+import base64,json,sys,os
+here=Path(__file__).resolve().parent
+os.chdir(here)
+def b64(file):return base64.b64encode((here/'assets'/file).read_bytes()).decode()
+def read(file):return (here/'src'/file).read_text('utf8')
+data={'fleet':json.loads((here/'assets'/'fleet.json').read_text('utf8')),'sky':['data:image/webp;base64,'+b64('sky%d.webp'%i) for i in range(4)],'music':b64('sprint.mp3'),'effects':b64('actions.mp3')}
+data['atlas']=json.loads((here/'assets'/'atlas.json').read_text('utf8'))
+if '--lite' not in sys.argv:data['fleet']['data']=b64('fleet.gz')
+dev='--dev' in sys.argv
+lan='--lan' in sys.argv
+parts=['sim','trial','skills100','tracks','encounter','forms','glsl','engine','lite','details','landscapes','obstacles','special','trackmeshes','guardians','trialview','battleui','effects','sound','icons','ui','game']
+js='\n'.join(read(f+'.js') for f in parts)
+css=read('style.css')
+if lan:
+    # The standalone release never loads the networking module.
+    js=js.replace(read('ui.js'),(here/'lan'/'link.js').read_text('utf-8')+'\n'+read('ui.js'),1)
+    css+='\n'+(here/'lan'/'link.css').read_text('utf-8')
+if dev and Path('test/hooks.js').exists():js+='\n'+Path('test/hooks.js').read_text('utf8')
+if '</script' in js:raise ValueError('inline script')
+shell=read('shell.html').replace('/*CSS*/',css).replace('/*CODE*/',js).replace('/*ASSETS*/',json.dumps(data,ensure_ascii=False,separators=(',',':')))
+files=[a for a in sys.argv[1:] if not a.startswith('--')]
+target=here/'lan'/'game.html' if lan else here/'check.html' if dev else Path(files[0]).resolve() if files else here/('TwinDash-lite.html' if '--lite' in sys.argv else 'TwinDash.html')
+target.write_text(shell,encoding='utf-8')
+print(target,target.stat().st_size)
+if lan:
+    entry=(here/'lan'/'welcome.html').read_text('utf-8')
+    for key,val in [('/*P1*/',data['atlas']['car200'][4]),('/*P2*/',data['atlas']['car111'][4]),('/*BG*/',data['sky'][0])]:
+        entry=entry.replace(key,val)
+    (here/'lan'/'index.html').write_text(entry,encoding='utf-8')

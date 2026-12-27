@@ -1,0 +1,40 @@
+// Black-box checks against the actual release file, with no dev instrumentation.
+const run=require('./browser.cjs'),touch=require('./touch.cjs'),path=require('node:path'),assert=require('node:assert/strict');
+const viewport={width:2560,height:720};
+const file=process.argv[2]?path.resolve(process.argv[2]):path.resolve(__dirname,'../TwinDash.html');
+run(async (p,snap,browser)=>{
+ const requests=[];p.on('request',req=>{if(/^https?:/.test(req.url()))requests.push(req.url())});
+ await p.reload();await p.waitForFunction(()=>document.querySelector('#loading').hidden);
+ assert.equal(await p.evaluate(()=>typeof window.DEV),'undefined');
+ assert.equal(await p.evaluate(()=>document.documentElement.classList.contains('linked')),false);
+ assert.equal(await p.evaluate(()=>document.querySelector('main').classList.contains('lightweight')),false);
+ const b=(cmd,v)=>'[data-do="'+cmd+'"]'+(v===undefined?'':'[data-v="'+v+'"]');
+ const {tap,press,end,swipes}=await touch(p);
+ const view=()=>p.locator('#app').getAttribute('data-state');
+ const until=(s,t=6500)=>p.waitForFunction(s=>document.querySelector('#app').dataset.state===s,s,{timeout:t});
+ assert.equal(await view(),'home');await snap('releaseHome',180);
+ await tap(b('guide'));await p.waitForTimeout(355);await tap(b('touchTest'));
+ await p.waitForTimeout(170);
+ await press(...[0,1].flatMap(k=>[0,1].map(j=>'[data-probe="'+k+':'+j+'"]')));
+ assert.match(await p.locator('#probeNote').innerText(),/成功/);
+ await end();await tap(b('back'));await p.waitForTimeout(312);await tap(b('back'));
+ await p.keyboard.press('m');assert.equal(await p.locator('.soundSwitch').first().getAttribute('aria-pressed'),'false');
+ await p.keyboard.press('m');
+ await tap(b('car','0:1'),b('paint','1:4'));await tap(b('map',2));
+ assert.equal(await p.locator('#car0').textContent(),'MEGA Home');
+ await tap(b('start'));await until('count');await until('run');
+ await swipes([[383,414,279,412],[1686,410,1816,415]]);
+ await p.waitForTimeout(637);await tap(b('pause',1));await until('pause');
+ await p.waitForTimeout(350);await tap(b('resume'));await until('run');
+ await p.waitForTimeout(416);await tap(b('pause',0));await until('pause');
+ await p.waitForTimeout(263);await tap(b('home'));await until('home');
+ await tap(b('map',0));await tap(b('start'));await until('run');
+ await until('result',42000);await p.waitForTimeout(413);await snap('releaseDraw');
+ let result=await p.locator('.podium h2').innerText(),meters=await p.locator('.report .meters').allInnerTexts();
+ assert.match(result,/平分/);assert.equal(meters[0],meters[1]);console.log(result,meters);
+ await p.reload();await until('home');
+ assert.match(await p.locator('#high').innerText(),/最佳/);
+ assert.equal(await p.locator('#car0').textContent(),'MEGA Home');
+ assert.deepEqual(requests,[]);
+ console.log('Offline release passed: no external requests, saved record, vehicle, track and results!');
+},{file,browser:{viewport,hasTouch:true}}).catch(e=>{console.error(e);process.exitCode=1})

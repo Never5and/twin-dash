@@ -1,0 +1,63 @@
+/* One physical view per window when a car exposes two separate browsers. */
+html.linked{font-size:clamp(.86vh,calc(.45vw + .53vh),1.36vh)}
+.linked.seat1 .picker.team1,.linked.seat2 .picker.team0,
+.linked.seat1 .raceSide.team1,.linked.seat2 .raceSide.team0,
+.linked.seat1 .probe.team1,.linked.seat2 .probe.team0,
+.linked .versus,.linked .divider{display:none}
+.linked .picker,.linked .raceSide,.linked .probe{width:100%}
+.linked .carinfo{top:14.78%;gap:.75rem}
+.linked .carname strong{font-size:4.38rem}
+.linked .rotate{inset:27% 12% 29%}
+.linked .picker .circle{width:7.06rem;height:7.06rem;margin-top:-3.53rem}
+.linked .picker .pickerPrev{left:11.64%}
+.linked .picker .pickerNext{right:11.64%}
+.linked .swatch{width:5.17rem;height:4.33rem}
+.linked .swatch span{width:2.89rem;height:2.89rem}
+.linked .lobbyBottom{bottom:4.24%}
+.linked .currentCourse strong{font-size:2.35rem}
+.linked .safety{right:auto;left:50%;transform:translateX(-50%)}
+.linked .playNow{width:24%;font-size:3.32rem}
+.linked .playNow.waiting{background:linear-gradient(#76f9cd,#1aeace);box-shadow:0 .6rem 0 #098791;color:#082d48}
+.linked .playNow.waiting:after{border-color:#a7fff8}
+.linked .tile b{font-size:2.42rem}
+.linked.seat2 .tile:not([aria-pressed=true]){opacity:.66}
+.linked .rivalry{top:3.46%}
+.linked #partner{border-radius:1.04rem;padding:.48rem 1.47rem;background:#102046ed;border:.16rem solid #a6d7ff7d;font-size:2.36rem}
+.linked #partner:before{content:'';width:1rem;height:1rem;border-radius:50%;background:#99b1cd}
+.linked #partner.online:before{background:#56ff99;box-shadow:0 0 1rem #1be7a988}
+.linked #networkStatus{position:absolute;left:50%;top:9.2%;transform:translateX(-50%);padding:.44rem 1.32rem;z-index:11;font-size:1.96rem;font-weight:800;color:#ffe963;text-shadow:0 .214rem .4rem #091735;background:#0a1c3ebf;border-radius:.771rem;pointer-events:none;white-space:nowrap}
+.linked #app:not([data-state=home]) #networkStatus{top:.91%;background:#0a1839e6}
+#networkWait{position:absolute;inset:0;background:#081831d6;backdrop-filter:blur(1.7rem);display:flex;flex-flow:column;gap:2.77rem;align-items:center;justify-content:center;z-index:30}
+#networkWait strong{font-size:5.1rem;color:var(--gold)}
+#networkWait a{font-weight:800;background:#23375e;padding:1.47rem 3.44rem;border-radius:1.1rem;color:white;text-decoration:none}
+
+.linked .hudTop{top:3.97%;left:3.95%;right:3.95%}
+.linked .tap{height:min(11.36vh,10.7vw)}
+.linked .bar{bottom:5.51%;min-width:20.12%}
+.linked .rail{width:10.24vw}
+.linked .standing{gap:.71rem}
+
+.linked .probePads{gap:11.8vw}
+.linked .probePoint{width:min(27vw,29vh)}
+.linked .touchProbe .probe{border:none}
+.linked.seat2 [data-v=assist],.linked #app[data-state=pause] [data-v=assist]{opacity:.48}
+@media(max-aspect-ratio:13/10){
+ .linked .safety{left:63%}
+ .linked .picker .pickerPrev{left:3.36%}.linked .picker .pickerNext{right:3.36%}
+ .linked .tile b{font-size:2.11rem}
+ .linked .rivalry{top:11%}.linked #networkStatus{top:15.76%}
+ .linked .carinfo{top:20.33%}
+}
+@media(max-aspect-ratio:11/10){
+ html.linked{font-size:min(1.066vw,.92vh)}
+ .linked .rivalry{top:9.56%}.linked .carinfo{top:20.7%}
+ .linked .safety{left:50%}.linked .playNow{width:100%}
+ .linked .swatch{width:8.12rem;height:8.12rem}.linked .swatch span{width:5rem;height:5rem}
+ .linked .picker .circle{top:39%}
+
+ .linked .steer{flex-wrap:nowrap;justify-content:space-between;gap:1.61rem}
+ .linked .tap{height:14.26vw}.linked .tap:nth-child(3){margin-left:auto}
+ .linked .bar{bottom:17%;max-width:47%}.linked .hudRight{width:auto}.linked .standing{align-items:flex-end}
+
+}
+

@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.webp binary
+*.jpg binary
+*.mp3 binary
+*.gz binary
+*.cmd text eol=crlf
+lan/*.txt text eol=crlf
+docs/**/*.html binary
+docs/index.html binary
+assets/atlas.json -diff
