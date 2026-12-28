@@ -1,4 +1,4 @@
-"""Twin Dash local game server. Python 3.9+. Trusted private Wi-Fi only."""
+"""理想大逃亡 local game server. Python 3.9+. Trusted private Wi-Fi only."""
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -29,7 +29,7 @@ def candidates():
         return []
 class Handler(BaseHTTPRequestHandler):
     protocol_version='HTTP/1.1'
-    server_version='TwinDash'
+    server_version='LixiangEscape'
     sys_version=''
     def log_message(self,*args):
         pass
@@ -106,7 +106,7 @@ class Host(ThreadingHTTPServer):
         if not isinstance(sys.exc_info()[1],(BrokenPipeError,ConnectionResetError,ConnectionAbortedError,TimeoutError)):
             super().handle_error(request,client_address)
 def main():
-    parser=argparse.ArgumentParser(description='双线飞驰 · 车机局域网')
+    parser=argparse.ArgumentParser(description='理想大逃亡 · 车机局域网')
     group=parser.add_mutually_exclusive_group()
     group.add_argument('--local',action='store_true',help='仅本机浏览器可用')
     group.add_argument('--address',help='本机连接到车机所在 Wi-Fi 的私有 IPv4 地址')
@@ -130,7 +130,7 @@ def main():
             return 1
     try:
         with Host(ip,args.port) as game:
-            print('\n  双线飞驰  /  TWIN DASH\n')
+            print('\n  理想大逃亡\n')
             print('  仅本机访问' if ip=='127.0.0.1' else '  局域网入口')
             print('  '+game.url+'\n',flush=True)
             print('  在同一可信局域网打开上面的网址，选单窗口或分别选 P1、P2。')

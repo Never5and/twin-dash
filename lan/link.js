@@ -38,7 +38,7 @@ class LaneLink{
  }
  mount(){
   const side=this.i+1;
-  document.title='P'+side+' · 双线飞驰';
+  document.title='P'+side+' · 理想大逃亡';
   document.documentElement.classList.add('linked','seat'+side);
   document.querySelector('#home .rivalry').innerHTML='<div class="rule" id="partner"></div>';
   const ribbon=document.createElement('div');ribbon.id='networkWait';

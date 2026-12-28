@@ -159,6 +159,10 @@ footer span{font-size:.82em}
  #reroll svg{display:none}
  h1 small{padding-left:.6em;margin-left:.32em}
 }
+@media(max-width:360px){
+ h1 small{display:none}
+ header a{padding:0 .93em}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(min-width:1100px) and (max-aspect-ratio:2.24){
  :root{--u:clamp(13px,min(1.16vw,1.88vh),23px)}

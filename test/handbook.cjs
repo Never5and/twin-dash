@@ -17,6 +17,8 @@ async function test(){
   p.on('pageerror',e=>{if(!errors.length)console.error(e.stack);errors.push(e.message)});
   await p.goto(pathToFileURL(file).href);await p.waitForTimeout(230);
   assert.deepEqual(errors,[]);assert.equal(await p.locator('#name').innerText(),'图形电码');
+  assert.equal(await p.title(),'理想大逃亡 · 触屏图鉴');
+  assert.equal(await p.locator('header h1 span').textContent(),'理想大逃亡');
   const pace=p.locator('#demoDifficulty');
   assert.equal(await pace.innerText(),'简单');
   await pace.tap();assert.equal(await pace.innerText(),'疾速');

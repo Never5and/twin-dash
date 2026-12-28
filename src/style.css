@@ -1,4 +1,4 @@
-/* TWIN DASH | Surface sizes are in visual design units, not framebuffer pixels. */
+/* 理想大逃亡 | Surface sizes are in visual design units, not framebuffer pixels. */
 :root{font-size:clamp(.78vh,calc(.30vw + .5vh),1.33vh);--navy:#0a142c;--gold:#ffe445;--mint:#2df0ed;--coral:#ff8752;--fg:#f6faff;--map:#5efffd;--latin:Arial,"Arial Black","Bahnschrift",sans-serif;--body:"Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC","PingFang SC",system-ui,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none}
 html,body,#app{inset:0;position:fixed;margin:0;overflow:hidden;background:#0c1b33;color:var(--fg);font-family:var(--body);overscroll-behavior:none}
@@ -24,9 +24,9 @@ button>*{pointer-events:none}button:active,.downNow{transform:scale(.944);filter
 .tools button{pointer-events:auto}
 .logotype{display:flex;color:white;gap:.52rem;transform:skewX(-7deg) rotate(-2deg);align-items:center;filter:drop-shadow(0 .4rem .05rem #071437) drop-shadow(.21rem .35rem .2rem #05143363)}
 .word{display:flex;flex-flow:column;align-items:center;justify-content:center}
-.word b{font-weight:1000;line-height:1.08;font-size:5.04rem;letter-spacing:.02em;-webkit-text-stroke:.11em #061531;paint-order:stroke fill;text-shadow:.04em .03em currentColor}
+.word b{white-space:nowrap;font-weight:1000;line-height:1.08;font-size:4.87rem;letter-spacing:.012em;-webkit-text-stroke:.11em #061531;paint-order:stroke fill;text-shadow:.04em .03em currentColor}
 .word b span{color:var(--gold)}
-.word small{font:1000 italic 1.26rem/1.2 var(--latin);letter-spacing:.39em;margin-left:.44em;margin-top:.43rem}
+.word small{white-space:nowrap;font:1000 italic 1.26rem/1.2 var(--latin);letter-spacing:.36em;margin-left:.36em;margin-top:.43rem}
 .mark{width:6.31rem;filter:drop-shadow(0 .36rem 0 #051432)}.mark svg{display:block;width:100%}
 .topActions{display:flex;align-items:center;gap:1.22rem}
 .rivalry{position:absolute;left:50%;top:4.65%;transform:translateX(-50%)}
@@ -709,7 +709,7 @@ html:not(.linked) #home .rivalry{top:2.8%;z-index:6}
 #loading section{width:min(36vw,50.52vh);display:flex;flex-direction:column}
 #loading .openingFlag{font:italic 900 min(1.56vw,2.22vh) Arial,sans-serif;letter-spacing:.352em;color:#fff;display:flex;align-items:center;gap:.65em}
 .openingFlag svg{width:2.44em;height:1.79em}
-#loading .title{font-size:min(7.74vw,10.903vh);font-weight:1000;letter-spacing:.033em;line-height:1.45;color:#fff;text-shadow:.035em .058em .016em #041126bd;white-space:nowrap;transform:skewX(-3deg)}
+#loading .title{font-size:min(6.6vw,9.27vh);font-weight:1000;letter-spacing:.024em;line-height:1.45;color:#fff;text-shadow:.035em .058em .016em #041126bd;white-space:nowrap;transform:skewX(-3deg)}
 #loading .title em{font-style:italic;color:#ffde39}
 .loadStatus{display:flex;justify-content:space-between;align-items:baseline;gap:1.2em;margin:3.542vh 0 1.2vh 0}
 #progressValue{color:#6ef7f4;font:italic 800 min(1.83vw,2.495vh) Arial;font-variant-numeric:tabular-nums}
@@ -722,8 +722,8 @@ html:not(.linked) #home .rivalry{top:2.8%;z-index:6}
  #loading .openingArt{width:100%;height:66%;object-position:75% 52%}
  #loading .openingShade{background:linear-gradient(0deg,#061125 35%,transparent 59%)}
  #loading section{width:min(79vw,48vh);margin-bottom:13vh}
- #loading .title{font-size:min(17.4vw,10.34vh)}
- #loading .openingFlag{font-size:2.17vh}
+ #loading .title{font-size:min(14.51vw,8.84vh)}
+ #loading .openingFlag{font-size:min(4.04vw,2.17vh)}
  .loadStatus{margin:1.85vh 0 .97vh}
  #loading #loadtext{font-size:min(3.54vw,2.35vh)}
  #progressValue{font-size:min(4.73vw,2.69vh)}

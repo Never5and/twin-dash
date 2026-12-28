@@ -10,11 +10,14 @@ host(url=>run(async(p,snap,browser)=>{
  const r=await browser.newPage(options);
  r.on('pageerror',e=>errs.push(e.message));
  await p.goto(url);await snap('releaseLan',170);
+ assert.equal(await p.title(),'理想大逃亡 · 选择屏幕');
+ assert.equal(await p.locator('h1').getAttribute('aria-label'),'理想大逃亡');
  await r.goto(url);await r.locator('input').check();
  await Promise.all([p.locator('a[href="p1"]').click(),r.locator('a[href$="p2#lite"]').click({timeout:5200})]);
  const pair=[p,r];
  try{
   await both(pair,t=>t.waitForSelector('#partner.online',{state:'visible',timeout:45000}));
+  assert.deepEqual(await both(pair,t=>t.title()),['P1 · 理想大逃亡','P2 · 理想大逃亡']);
   assert.deepEqual(await both(pair,t=>t.evaluate(()=>document.querySelector('main').classList.contains('lightweight'))),[false,true]);
   const pads=await both(pair,t=>touch(t));
   for(const mode of ['fast','easy']){

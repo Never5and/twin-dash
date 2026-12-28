@@ -13,6 +13,8 @@ run(async (p,snap,browser)=>{
  const view=()=>p.locator('#app').getAttribute('data-state');
  const until=(s,t=6500)=>p.waitForFunction(s=>document.querySelector('#app').dataset.state===s,s,{timeout:t});
  assert.equal(await view(),'home');await snap('releaseHome',180);
+ assert.equal(await p.title(),'理想大逃亡');
+ assert.equal(await p.locator('.logotype .word b').textContent(),'理想大逃亡');
  const difficulty=()=>p.locator('.paceBtn[aria-pressed="true"]').getAttribute('data-v');
  const health=()=>p.evaluate(()=>Array.from(document.querySelectorAll('.hp'),n=>n.querySelectorAll(':scope>.ic:not(.gone)').length));
  assert.equal(await difficulty(),'easy');

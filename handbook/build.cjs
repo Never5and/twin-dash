@@ -21,9 +21,9 @@ assert(!code.includes('</script'));
 let html=read('handbook/guide.html').replace('/*STYLE*/',()=>read('handbook/style.css'))
  .replace('/*MEDIA*/',()=>JSON.stringify(data))
  .replace('/*PLAYER*/',()=>code);
-const standalone=path.basename(output).startsWith('双线飞驰');
+const standalone=path.basename(output).startsWith('理想大逃亡');
 if(output===path.join(root,'docs','guide','index.html'))html=html.replace('href="TwinDash.html"','href="../"');
-else if(standalone)html=html.replace('href="TwinDash.html"','href="双线飞驰.html"');
+else if(standalone)html=html.replace('href="TwinDash.html"','href="理想大逃亡.html"');
 fs.writeFileSync(output,html);
 console.log('Touch reference:',output,fs.statSync(output).size,'bytes');
 

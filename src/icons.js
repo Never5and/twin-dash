@@ -48,5 +48,5 @@ const drawings={
 };
 const icon=k=>'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+drawings[k]+'</svg>';
 function brand(){
- return '<div class="logotype" aria-label="双线飞驰 TWIN DASH"><div class="mark"><svg viewBox="0 0 83 60" fill="none" aria-hidden="true"><path d="M0 45h16L36 5h14L25 55H0z" fill="#20e8fa"/><path d="M27 55 52 5h15L47 45h11l-5 10Z" fill="#ffe442"/><path d="m70 5-5 10h13l5-10zm-10 20-5 10h13l5-10Z" fill="white"/></svg></div><div class="word"><b>双线<span>飞驰</span></b><small>TWIN DASH</small></div></div>'
+ return '<div class="logotype" role="img" aria-label="理想大逃亡"><div class="mark"><svg viewBox="0 0 83 60" fill="none" aria-hidden="true"><path d="M0 45h16L36 5h14L25 55H0z" fill="#20e8fa"/><path d="M27 55 52 5h15L47 45h11l-5 10Z" fill="#ffe442"/><path d="m70 5-5 10h13l5-10zm-10 20-5 10h13l5-10Z" fill="white"/></svg></div><div class="word"><b>理想<span>大逃亡</span></b><small aria-hidden="true">TOUCH RACING</small></div></div>'
 }

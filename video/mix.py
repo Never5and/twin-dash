@@ -47,5 +47,5 @@ with wave.open(str(name),'wb') as w:
     w.setparams((2,2,fs,0,'NONE',''));w.writeframes((mix*32767).astype('<i2').tobytes())
 if not test:
     final=folder/'showcase.mp4'
-    subprocess.run(['ffmpeg','-loglevel','error','-y','-i',str(folder/'footage.mp4'),'-i',str(name),'-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','192k','-metadata','title=双线飞驰 · 写实版 · 四赛道游戏内演示（脚本操作）','-movflags','+faststart',str(final)],check=True)
+    subprocess.run(['ffmpeg','-loglevel','error','-y','-i',str(folder/'footage.mp4'),'-i',str(name),'-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','192k','-metadata','title=理想大逃亡 · 写实版 · 四赛道游戏内演示（脚本操作）','-movflags','+faststart',str(final)],check=True)
     print('output',final.stat().st_size)

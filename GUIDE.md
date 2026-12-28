@@ -1,4 +1,4 @@
-# 双线飞驰 · 上车与玩法
+# 理想大逃亡 · 上车与玩法
 
 [在线试玩](https://never5and.github.io/twin-dash/)　·　[在线兼容版](https://never5and.github.io/twin-dash/lite/)　·　[离线触屏图鉴](https://github.com/Never5and/twin-dash/releases/download/v4.0.0/TwinDash-guide.html)
 
@@ -133,6 +133,6 @@
 
 ## 演示与验证范围
 
-[疾速四赛道演示](https://github.com/Never5and/twin-dash/releases/download/v4.0.0/TwinDash-demo.mp4) 录于加入简单难度之前，长约 85 秒，分辨率 2560 × 720。视频由浏览器脚本操作游戏，叠加的圆点用于说明触摸位置。约第 15 秒是海岸的四枚图形，26 秒进入枫岚古道，40 秒进入雪谷，53 秒进入空港，最后是双人结算。视频采用游戏原声。
+[疾速四赛道演示](https://github.com/Never5and/twin-dash/releases/download/v4.0.0/TwinDash-demo.mp4) 使用疾速档录制，长约 85 秒，分辨率 2560 × 720。视频由浏览器脚本操作游戏，叠加的圆点用于说明触摸位置。约第 15 秒是海岸的四枚图形，26 秒进入枫岚古道，40 秒进入雪谷，53 秒进入空港，最后是双人结算。视频采用游戏原声。
 
 已在桌面浏览器模拟超宽屏、多点触控、双窗口同步和兼容画面。**尚未在理想实车上验证。** 跨屏全屏、触点数量、浏览器权限和实际帧率以设备为准。
