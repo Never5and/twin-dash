@@ -3,7 +3,7 @@ const solve=require('./cdp-pilot.cjs');
 run(async(p,snap)=>{
  const t=await touch(p),state=()=>p.evaluate(()=>DEV.state),tick=s=>p.evaluate(s=>DEV.tick(s),s);
  const btn=(c,v)=>'[data-do="'+c+'"]'+(v===undefined?'':'[data-v="'+v+'"]');
- await p.evaluate(()=>{DEV.freeze();DEV.config({solo:false,seat:0,assist:false,buttons:true})});
+ await p.evaluate(()=>{DEV.freeze();DEV.config({solo:false,difficulty:'fast',seat:0,assist:false,buttons:true})});
  await t.tap(btn('paint','0:2'),btn('paint','1:5'));assert.deepEqual((await state()).options.paints,[2,5]);
  await t.tap(btn('start'));await tick(3.14);
  assert.equal((await state()).mode,'run');

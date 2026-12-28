@@ -14,8 +14,8 @@ def bounded(x, upper, default=0):
 def finite(x, upper):
     return float(x) if type(x) in (int, float) and 0 <= x <= upper and math.isfinite(x) else 0
 
-def blank():
-    return dict(z=0, v=0, tick=0, health=3, gems=0, clears=0, success=0, tests=0, bossWins=0, bossHits=0, bossTrials=0, stage=1)
+def blank(difficulty):
+    return dict(z=0, v=0, tick=0, health=5 if difficulty=='easy' else 3, gems=0, clears=0, success=0, tests=0, bossWins=0, bossHits=0, bossTrials=0, stage=1)
 
 def seat():
     return dict(who='', serial=0, at=-1e8, ready=False)
@@ -27,9 +27,9 @@ class Room:
         self.seats = [seat(), seat()]
         self.phase = 'home'
         self.cars, self.paints = [2,1], [0,1]
-        self.map, self.assist = 0,False
+        self.map, self.assist, self.difficulty = 0,False,'easy'
         self.rev = self.round = self.seed = 0
-        self.scores = [blank(), blank()]
+        self.scores = [blank(self.difficulty) for _ in self.seats]
         self.base = self.target = 0.0
         self.reason = ''
     def online(self, now):
@@ -54,7 +54,7 @@ class Room:
             self.seed=randbits(32)
             self.target=now+3.25
             self.base=0
-            self.scores=[blank(),blank()]
+            self.scores=[blank(self.difficulty) for _ in self.seats]
         self.set_phase('race')
     def record(self, i, score, now):
         if not isinstance(score,dict):return
@@ -68,7 +68,7 @@ class Room:
         info={'tick':tick,'z':z,'v':finite(score.get('v'),60)}
         for k in ('gems','clears','success','tests','bossWins','bossHits','bossTrials','stage'):
             info[k]=max(old[k],bounded(score.get(k),100_000_000))
-        info['health']=min(old['health'],bounded(score.get('health'),3,old['health']))
+        info['health']=min(old['health'],bounded(score.get('health'),5 if self.difficulty=='easy' else 3,old['health']))
         self.scores[i]=info
     def exchange(self, data, now=None):
         with self.lock:
@@ -106,8 +106,10 @@ class Room:
             if i==0:
                 m=bounded(data.get('map'),3,self.map)
                 assist=data.get('assist') is True
-                if (m,assist)!=(self.map,self.assist):
-                    self.map,self.assist=m,assist
+                difficulty=data.get('difficulty')
+                if difficulty not in ('easy','fast'):difficulty=self.difficulty
+                if (m,assist,difficulty)!=(self.map,self.assist,self.difficulty):
+                    self.map,self.assist,self.difficulty=m,assist,difficulty
                     for s in self.seats:s['ready']=False
         if data.get('round')==self.round and self.phase in ('race','pause'):
             self.record(i,data.get('score'),now)
@@ -121,7 +123,7 @@ class Room:
             self.pause(now,'manual')
         elif op=='ready' and current and self.phase in ('home','pause','result'):
             # A second screen must have seen the same course settings before launch.
-            if self.phase!='home' or (self.map==data.get('map') and self.assist==data.get('assist')):
+            if self.phase!='home' or (self.map==data.get('map') and self.assist==data.get('assist') and self.difficulty==data.get('difficulty')):
                 me['ready']=not me['ready']
                 if all(connected) and all(s['ready'] for s in self.seats):
                     self.launch(now)
@@ -133,7 +135,7 @@ class Room:
             for j in range(2):
                 if not connected[j]:self.seats[j]['ready']=False
         return {'phase':self.phase,'rev':self.rev,'round':self.round,'seed':self.seed,
-                'cars':self.cars[:],'paints':self.paints[:],'map':self.map,'assist':self.assist,
+                'cars':self.cars[:],'paints':self.paints[:],'map':self.map,'assist':self.assist,'difficulty':self.difficulty,
                 'ready':[s['ready'] for s in self.seats],'online':connected,'why':self.reason,
                 'delay':max(0,self.target-now) if self.phase=='race' else 0.0,
                 'elapsed':self.elapsed(now),'scores':[s.copy() for s in self.scores]}

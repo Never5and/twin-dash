@@ -14,28 +14,38 @@ const WORLDS=[
 const FLEET=['MEGA Home','L9 Livis','i6 Max'];
 const TEAM=['#2df0ed','#ff8752'];
 const PAINTS=['#1bd6e5','#ff6c2b','#f5f5ff','#ffb71c','#9167ff','#84dd95'];
-const PACE_NAME='疾速',STEP=1/120,LANE=3.65,ENERGY=18,ROAD_SPAN=34;
+const STEP=1/120,LANE=3.65,ENERGY=18,ROAD_SPAN=34;
 const bit=lane=>1<<(lane+1);
 const STAGE_SECONDS=15,TOP_STAGE=7,MAX_CRUISE=47.8,MIN_SPACE=.756;
-function intensity(t){return 1-Math.exp(-max(0,t)/49)}
-function cruise(t){return lerp(30.4,MAX_CRUISE,intensity(t))}
-function spacing(t){return lerp(1,MIN_SPACE,intensity(t))}
-function stageFor(t){return min(TOP_STAGE,1+floor(t/STAGE_SECONDS))}
+// Keep the original curve as the default for saved replays and simulations.
+const PACES={
+ fast:{key:'fast',name:'疾速',easy:false,health:3,start:30.4,top:MAX_CRUISE,spaceStart:1,spaceEnd:MIN_SPACE,ramp:49,stage:STAGE_SECONDS,
+       jump:.763,duck:.757,lock:.777,reveal:.87,cue:1.56,act:.483,required:5},
+ easy:{key:'easy',name:'简单',easy:true,health:5,start:20,top:100/3,spaceStart:1.24,spaceEnd:1,ramp:78,stage:24,
+       jump:1.025,duck:1.02,lock:1.19,reveal:1.31,cue:2.12,act:.706,required:3}
+};
+function paceFor(key){return key==='easy'?PACES.easy:PACES.fast}
+function intensity(t,pace=PACES.fast){return 1-Math.exp(-max(0,t)/pace.ramp)}
+function cruise(t,pace=PACES.fast){return lerp(pace.start,pace.top,intensity(t,pace))}
+function spacing(t,pace=PACES.fast){return lerp(pace.spaceStart,pace.spaceEnd,intensity(t,pace))}
+function stageFor(t,pace=PACES.fast){return min(TOP_STAGE,1+floor(t/pace.stage))}
 function ahead(p,e){return (e.z-p.roadZ)*p.space}
 function onCourse(p){return !p.boss&&!p.q&&!p.dead}
 function phaseAt(p){return p.duck>0?min(smooth(p.duck/.111),smooth((p.duckLen-p.duck)/.103)):0}
 function contestFor(p){return p?.boss||p?.q||null}
 function makePlayer(i,opt){
- return {i,car:opt.cars[i],paint:opt.paints[i],z:0,x:0,lane:0,follow:0,tilt:0,y:0,v:0,health:3,shield:0,
-  jump:0,jumpLen:.763,duck:0,duckLen:.757,land:0,boost:0,boostMax:2.7,heat:0,bump:0,immunity:0,
+ const pace=paceFor(opt.difficulty);
+ return {i,pace,car:opt.cars[i],paint:opt.paints[i],z:0,x:0,lane:0,follow:0,tilt:0,y:0,v:0,health:pace.health,shield:0,
+  jump:0,jumpLen:pace.jump,duck:0,duckLen:pace.duck,land:0,boost:0,boostMax:2.7,heat:0,bump:0,immunity:0,
   energy:0,gems:0,success:0,tests:0,clears:0,streak:0,chain:0,peak:0,q:null,qView:0,dead:false,stopTime:0,
   spent:new Set(),taken:new Set(),broken:new Set(),lock:null,coast:0,activeTime:0,
-  roadZ:0,runTime:0,stage:1,space:1,boss:null,bossView:0,bossWins:0,bossHits:0,bossTrials:0,lastDuel:0,qChain:0,routeHits:0,missedBoss:0,invites:0,trialCount:0};
+  roadZ:0,runTime:0,stage:1,space:pace.spaceStart,boss:null,bossView:0,bossWins:0,bossHits:0,bossTrials:0,lastDuel:0,qChain:0,routeHits:0,missedBoss:0,invites:0,trialCount:0};
 }
 class Match{
  constructor(opt,seed,emit=()=>{}){
   this.opt=opt;this.world=opt.map;this.seed=seed>>>0;this.emit=emit;this.time=0;
-  this.course=new Course(this.seed,opt.map);
+  this.pace=paceFor(opt.difficulty);
+  this.course=new Course(this.seed,opt.map,this.pace);
   this.drill=Number.isInteger(opt.drill)&&opt.drill>=0&&opt.drill<100?opt.drill:-1;
   this.practice=!!opt.practice||this.drill>=0;this.solo=!!opt.solo||this.practice;
   this.players=(this.solo?[0]:[0,1]).map(i=>makePlayer(i,opt));
@@ -101,11 +111,11 @@ class Match{
    if(this.drill>=0)beginRoad(this,p,1,this.drill);else beginBoss(this,p,1)
   }
   if(contestFor(p)){tickDuel(this,p,dt);return}
-  p.runTime+=dt;p.space=spacing(p.runTime);
-  let stage=stageFor(p.runTime);
+  p.runTime+=dt;p.space=spacing(p.runTime,this.pace);
+  let stage=stageFor(p.runTime,this.pace);
   if(stage!==p.stage){p.stage=stage;this.notify(p,'level',stage)}
   if(p.boost>0)p.boost=max(0,p.boost-dt);
-  const speed=cruise(p.runTime);
+  const speed=cruise(p.runTime,this.pace);
   p.v=speed*(1+p.heat*.212)*(1-.42*p.bump);
   const prev=p.roadZ;p.z+=p.v*dt;p.roadZ+=p.v*dt/p.space;
   for(let g of this.course.gems){
@@ -116,7 +126,7 @@ class Match{
    }
   }
   for(let e of this.course.events){
-   if(e.tracks&&e.z>=prev&&ahead(p,e)<=clamp(p.v*.777,16,45)&&p.lock?.id!==e.id){
+   if(e.tracks&&e.z>=prev&&ahead(p,e)<=clamp(p.v*this.pace.lock,16,this.pace.easy?50:45)&&p.lock?.id!==e.id){
     lockOn(p,e);
     this.notify(p,'lock',e)
    }

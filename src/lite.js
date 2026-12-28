@@ -7,7 +7,13 @@ class LiteGraphics{
   await Promise.all(Object.entries(DATA.atlas).map(async([key,[x,y,w,h,src]])=>{
    let pic=new Image();pic.src=src;await pic.decode();atlas[key]={x,y,w,h,pic};
   }));
-  return new LiteGraphics(canvas,skies,atlas);
+  const g=new LiteGraphics(canvas,skies,atlas);
+  g.pavement={};
+  await Promise.all(['street','powder','boards'].map(async name=>{
+   if(!DATA.surfaces?.[name])return;
+   let im=new Image();im.src=DATA.surfaces[name];await im.decode();g.pavement[name]=im
+  }));
+  return g;
  }
  constructor(canvas,skies,atlas){
   this.canvas=canvas;this.skies=skies;this.atlas=atlas;this.lite=true;
@@ -19,14 +25,36 @@ class LiteGraphics{
  put(name,x,y,z,ry=0,sx=1,sy=sx,sz=sx,rx=0,rz=0,col='#ffffff',e=1){
   const scenery=this.phase===0;
   if(z< -6.5||z>110||scenery&&z< -2.14)return;
-  if(name==='sea'||name.startsWith('rail')||name.startsWith('road')||name.startsWith('ribbon'))return;
+  if(name==='sea'||/^rail[0-3]$/.test(name)||name.startsWith('road')||name.startsWith('ribbon')||name.startsWith('slope'))return;
+  if(/^ridge[012]$/.test(name))name='maple'+name.slice(-1);
+  // The canvas ground is a level ribbon. Anchor the cutouts to it instead
+  // of to the displaced hillside that only exists in 3D.
+  if(scenery){
+   const m=this.c.map;
+   if(m===2&&name.startsWith('rock')){name='drift';sy*=.92;sx*=.82}
+   if(m===2&&/^(alpineHouse|spruce|snowRails|birch|liftMast|skiMark|snowLantern|berries|pole|drift)/.test(name))y=-.015;
+   if(m===1&&/^(maple|fern|temple|shrub|gardenLight)/.test(name))y=-.032;
+   if(m===0&&x<0){
+    if(/^(palm|agave|shrub|poolGrass|strand|house|cordon|bayTurn|tuft)/.test(name))y=-.238;
+    if(name==='beacon')y=2.087;
+    if(name.startsWith('rock'))y=-.35-sy*.126
+   }
+   if(m===1&&name.startsWith('rock'))y=-.229*sy;
+  }
+  if(name==='gondola')y-=1.923;
+  if(name==='streetLamp'&&x>0)sx*=-1;
+  if(name==='temple'||name==='alpineHouse')sx*=x>0?1:-1;
+  if(name==='concourse'){z+=7;sx*=.931;sy*=.91}
+  if(name==='regionalJet'&&ry<0)sx*=-1;
   if(scenery&&abs(x)>(z+12)*this.c.aspect*.82+23)return;
-  if((name==='bossGate'||name==='qGate'||name==='arch'||name==='loop'||name==='streamers')&&z< -1.5)return;
+  if((name==='bossGate'||name==='qGate'||name==='torii'||name==='horizonBow'||name==='approach'||name==='railSpan')&&z< -1.5)return;
   let key=name,isCar=name.startsWith('car');
   if(isCar)key='car'+this.p.car+this.p.paint+(this.c.menu?this.c.i:2);
   const sprite=this.atlas[key];
   if(!sprite&&!['shade','dust','sparkFloor','trail','halo','pad','warn','glow','chip'].includes(name))return;
-  const depth=z+(name==='shade'?2.32:name==='glow'?.19:name==='halo'?-.39:name==='warn'?2.45:isCar?-1.91:0);
+  const offset=name==='guard1head'?-1.3:name==='guard1body'?.66:name.startsWith('guard1limb')?-.19:name.startsWith('guard1tail')?1.76:
+    name.startsWith('guard1ear')?-.36:name.startsWith('guard3wing')?.239:name.startsWith('guard3fan')?-.701:0;
+  const depth=z+offset+(name==='shade'?2.32:name==='glow'?.19:name==='halo'?-.39:name==='warn'?2.45:isCar?-1.91:0);
   this.items.push({name,x,y,z,ry,sx,sy,sz,rx,rz,col,e,depth,isCar,sprite})
  }
  point(x,y,z){
@@ -46,9 +74,9 @@ class LiteGraphics{
   const gradient=(y,yy,...col)=>{
    const grad=b.createLinearGradient(0,y,0,yy);col.forEach((v,i)=>grad.addColorStop(i/(col.length-1),v));return grad
   };
-  const horizon=m===1?.842:m===3?.702:.738;
+  const horizon=[.726,.742,.78,.778][m];
   if(c.menu){
-   const span=clamp(c.aspect*(options.solo?1:2)/3.5,.77,1),sy=.506/horizon;
+   const aspect=c.aspect*(options.solo?1:2),span=min(aspect*.47,clamp(aspect/3.5,.77,1)),sy=.506/horizon;
    b.drawImage(im,(.5+(c.i*.5-.5)*span)*im.width,0,(options.solo?1:.5)*span*im.width,im.height,0,0,w,h*sy);
    b.fillStyle=gradient(h*.538,h*.803,['#c8ecff','#ffbc81','#acf1ff','#bf84e9'][m],['#658eb2','#9d5971','#436c97','#474688'][m],['#1c3658','#372543','#1d2f51','#211938'][m]);
    b.fillRect(0,h*.538,w,h*.47);
@@ -59,19 +87,25 @@ class LiteGraphics{
    }
    b.globalAlpha=1;
   }else{
-   let u=clamp(.37+c.aspect*.30,.45,.936),v=min(1.65,u*2.45/c.aspect);
+   let u=clamp(min(.35+c.aspect*.25,c.aspect*.571),.157,.921),v=clamp(u*2.91/c.aspect,1.01,1.755);
    let sy=(c.horizon-horizon/v)*h;
    b.drawImage(im,(.5-u*.5+c.pan)*im.width,0,u*im.width,im.height,0,sy,w,h/v);
    if(sy>-.6){b.fillStyle=gradient(0,sy+2,'#225697','#2082df');b.fillRect(0,0,w,sy+1)}
-   const y=h*c.horizon,top=['#62c7e5','#ffd49d','#e5f9ff','#cb87dd'][m],end=['#0099be','#e38674','#6f9cdb','#352172'][m];
-   b.fillStyle=gradient(y,y+.45*h,top+'00',top,end);b.fillRect(0,y,w,h);
+   const y=h*c.horizon,top=['#a9aba3','#a69b75','#c6d8ec','#504058'][m],end=['#5c8f9a','#35281c','#e7f3ff','#1a2438'][m];
+   b.fillStyle=gradient(y,y+.4*h,top+'19',top,end);b.fillRect(0,y,w,h);
    if(m===0){
-    b.fillStyle=gradient(.5*h,.79*h,'#56c5df00','#47d4dd','#1ab5cc');b.fillRect(0,.5*h,w,.5*h);
-    for(let k=0;k<56;k++){
-     let z=(hash(k*92+535)*60+60-(c.z%60))%60;
-     let [x,y,s]=this.point((hash(948*k)*2-1)*32,-1.8,z);
-     b.fillStyle=k%4===1?'#eefeffad':'#0fb3dba8';b.fillRect(x,y,s*(.7+sin(k+c.time)*.52),max(1,s*.048))
+    b.save();b.translate(0,y*2);b.scale(1,-1);b.globalAlpha=.43;
+    b.drawImage(im,w*.046,0,w*.96,y);b.restore();
+    b.fillStyle=gradient(y,h,'#8cc0c329','#357d8b61','#185062');
+    b.fillRect(0,y,w,h);
+    for(let k=0;k<93;k++){
+     let z=(hash(k*92+535)*68+69-(c.z%68))%68;
+     let [x0,y0,s]=this.point(6.41+hash(948*k)*29,-1.8,z);
+     b.fillStyle=k%4===1?'#fff9e3b7':'#c1f8fc39';b.fillRect(x0,y0,s*(1.424+sin(k+c.time)*.972),max(1,s*.037))
     }
+    this.strip(-71,-6.039,-.446,-5.515,114,gradient(y,h,'#b5a58b','#cfac77','#ecc38c'),6)
+   }else if(m===1||m===2){
+    for(const side of S)this.strip(6.033*side,71*side,0,-5.515,114,gradient(y,h,m===2?'#9eb2c9':'#4d3924',m===2?'#e8f3ff':'#222315'),6)
    }
   }
  }
@@ -83,11 +117,44 @@ class LiteGraphics{
  }
  road(){
   const b=this.b,c=this.c,m=c.map,h=this.h,ink=['#f4fbfc','#ffe19c','#e4f9ff','#53f8ff'][m],
-  edge=['#dbf6ff','#cd3924','#eef7ff','#f044cf'][m],edge2=['#ff6752','#ffc96c','#67aaec','#43f4ff'][m],
-  base=['#3a4860','#734e44','#42688c','#282653'][m],light=['#7e99b7','#cd8975','#8cc5ea','#6d579b'][m];
+  edge=['#dcddd6','#b54325','#f4f8fb','#8bb3dd'][m],edge2=['#b0aba2','#642920','#a6c7e3','#4cd4e5'][m],
+  base=['#424552','#454047','#c7d5e1','#1b2437'][m],light=['#b09980','#c2936b','#9db3ce','#5c4f79'][m];
   let grad=b.createLinearGradient(0,h*.36,0,h);
   grad.addColorStop(0,light);grad.addColorStop(.38,base);grad.addColorStop(1,base);
   this.strip(-6.15,6.15,0,-7,103,grad,2.21);
+  // Perspective road texture: sample the original albedo in strips roughly
+  // equal in screen space, splitting at tile boundaries to keep the seam out.
+  let im=this.pavement[m===2?'powder':m===1?'boards':'street'];
+  if(im){
+   let d=abs(c.eye[2]),tiling=11.193,n=this.tier===0?47:82;
+   b.save();b.globalAlpha=[.346,.259,.648,.249][m];
+   let from=-6.002;
+   const slice=(a,z)=>{
+    const [x,y0]=this.point(-5.531,0,a),[x1,y1]=this.point(5.531,0,z);
+    const frac=(z-a)/tiling;
+    let btm=((a+c.z)/tiling)%1;
+    if(btm<0)btm+=1;
+    let ty=max(0,1-(btm+frac));
+    if(y0>y1)b.drawImage(im,0,ty*im.height,im.width,max(1,im.height*frac),x,y1,x1-x+1,y0-y1+1)
+   }
+   for(let k=1;k<=n;k++){
+    let to=1/lerp(1/(d-6.002),1/(d+117),k/n)-d;
+    let cut=(floor((from+c.z)/tiling)+1)*tiling-c.z;
+    if(cut<from+.0001)cut+=tiling;
+    while(cut<to){slice(from,cut);from=cut;cut+=tiling}
+    slice(from,to);from=to
+   }
+   if(m!==2){
+    let x=[],y=[];
+    for(let i=-6.02;i<109;i+=3.4){
+     x.push(this.point(-5.417,0,i));y.unshift(this.point(5.417,0,i))
+    }
+    b.beginPath();for(let p of x.concat(y))b.lineTo(p[0],p[1]);b.closePath();b.clip();
+    let v=c.horizon*h;b.translate(0,2*v);b.scale(1,-1);b.globalAlpha=m===3?.42:.206;
+    b.drawImage(this.skies[m],0,-.394*h,this.w,v+.614*h)
+   }
+   b.restore()
+  }
   let near=-7-(c.z+6)%6;
   for(let side of S){
    const shift=side*LANE*.5;
@@ -97,12 +164,12 @@ class LiteGraphics{
    for(let z=near;z<96;z+=6){
     if(z+5.03< -7)continue;
     this.strip(shift-.081,shift+.081,.024,max(-7,z+2.58),z+5.03,ink);
-    if(z+3> -7)this.strip(5.52*side,6.21*side,.05,max(-7,z),z+3,edge2);
-    if(z< -6.8)continue;
+    if(m===3&&z+3> -7)this.strip(5.52*side,6.21*side,.05,max(-7,z),z+3,edge2);
+    if(z< -6.8||m===2)continue;
     const x=6.02*side;
     this.poly([this.point(x-.099,.05,z),this.point(x+.099,.05,z),this.point(x+.099,.672,z),this.point(x-.099,.672,z)],edge2)
    }
-   for(let a of [0,.105]){
+   if(m!==2)for(let a of [0,.151]){
     let path=[],rev=[];
     for(let z=-6.7;z<=98;z+=2.79){
      path.push(this.point(6.05*side,.52+a,z));rev.unshift(this.point(6.05*side,.625+a,z));
@@ -130,15 +197,19 @@ class LiteGraphics{
    b.globalAlpha=opacity;
    if(sprite){
     if(name==='charge')sx*=max(.52,cos(ry));
-    if(name==='chevron'&&x>0)sx=-sx;
+    
     let a=s*sx,d=s*sy;
     if(xx-abs(a)*(abs(sprite.x)+sprite.w)>this.w||xx+abs(a)*(abs(sprite.x)+sprite.w)<0)continue;
+    if(this.phase===0&&/^(spruce|palm|maple|temple|birch|alpineHouse|rock|drift|house|tower|gardenLight)/.test(name)){
+     const ground=this.point(x,this.c.map===0?(x<0?-.348:-1.418):.027,z);
+     this.oval(ground[0]+.236*a,ground[1],min(abs(a)*3.32,sprite.w*abs(a)*.518),.31*abs(d),this.c.map===2?'#44618c42':'#161b2752')
+    }
     b.save();b.translate(xx,yy);
     if(isCar&&!c.menu){
      b.rotate(-rz*.71);b.transform(1,0,-ry*.61,1,-ry*1.34*a,-rx*d*.71);
      d=s*(sy*.61+sx*.39);
-    }else if(name==='chevron'){if(sx<0){b.scale(-1,1);a=-a}}
-    else if(rz)b.rotate(-rz);
+    }else if(rz)b.rotate(-rz);
+    if(sx<0){b.scale(-1,1);a=-a}
     const args=[sprite.x*a,sprite.y*d,sprite.w*a,sprite.h*d];
     if(isCar&&c.menu){
      b.save();b.translate(0,.43*d);b.scale(1,-.81);b.globalAlpha=.17;b.drawImage(sprite.pic,...args);b.restore()
@@ -176,7 +247,9 @@ class LiteGraphics{
    this.phase=1;Graphics.prototype.showCar.call(this,c,p);
   }else{
    this.phase=0;placeLandscapes(this,c,p);this.queue();this.road();
-   this.phase=1;placeObstacles(this,c,p,course);if(p.boss)placeGuardians(this,c,p);Graphics.prototype.raceCar.call(this,c,p);placeEffects(this,c,p,fx)
+   this.phase=1;
+   if(c.exhibit)placeExhibit(this,c);
+   else {placeObstacles(this,c,p,course);if(p.boss)placeGuardians(this,c,p);Graphics.prototype.raceCar.call(this,c,p);placeEffects(this,c,p,fx)}
   }
   this.queue();b.restore()
  }

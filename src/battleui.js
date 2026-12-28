@@ -49,7 +49,7 @@ function battleOverlay(ctx,c,p,W,H){
  // A subdued edge vignette separates the QTE and the road. Two HUDs may
  // display completely different actions or phases on the same frame.
  let g=ctx.createLinearGradient(0,0,0,1000);
- g.addColorStop(0,'#04103389');g.addColorStop(.23,'#09174614');g.addColorStop(.53,'#06133517');g.addColorStop(.77,'#030f2b19');g.addColorStop(1,'#05112eaa');
+ g.addColorStop(0,'#04103389');g.addColorStop(.23,'#15162706');g.addColorStop(.53,'#0613250e');g.addColorStop(.77,'#030f2b09');g.addColorStop(1,'#05112eaa');
  ctx.fillStyle=g;ctx.fillRect(-W*focus/h,0,W/h,1000);
  if(!options.gentle&&!seat&&(ready&&k>.68||phase==='hurt')){
   const col=phase==='hurt'?hot:enemy.main;
@@ -85,11 +85,15 @@ function battleOverlay(ctx,c,p,W,H){
     if(full)area(x+4,22,w-8,5,3,'#ffe7b2ad');
     else if(record.hit)check(x+w*.5,38,25,mint);
     else for(let d of S)poly([[x+12,38-9*d],[x+30,38+9*d]],null,'#ffa597',5);
-    if(winning&&j===b.attempt-1&&b.t<.39){
+    if(winning&&record?.hit&&j===b.attempt-1&&b.t<.39){
      ctx.save();ctx.globalAlpha=clamp(1-b.t/.42);area(x,19-b.t*14,w,37,6,white);ctx.restore()
     }
    }
-   label(max(b.attempt,1)+'/5',285,39,35,amber,null,true,88);
+   if(b.required===3){
+    const won=b.hits>=b.required;
+    label(won?'达标':'命中',282,25,20,won?mint:amber);
+    label(won?b.hits+' 中':b.hits+'/3',282,51,27,won?mint:white,null,true,89)
+   }else label(max(b.attempt,1)+'/5',285,39,35,amber,null,true,88);
   }
   ctx.restore()
  }
@@ -99,26 +103,25 @@ function battleOverlay(ctx,c,p,W,H){
   circ(x,y,R*(1.08+.45*q),null,col,6*(1-q)+1);ctx.restore()
  }
  function node(x,y,R,text,state='on',col=amber){
-  let locked=state==='ok',live=state==='on'||state==='ready',tint=locked?mint:col;
+  const locked=state==='ok',live=state==='on'||state==='ready',crystal=!!Medals.gems[text],tint=locked?mint:col;
   if(live){fade(x,y,R*1.76,tint);pulse(x,y,R,tint)}
-  circ(x,y,R+7,'#091731ae','#050e29c9',8);
-  circ(x,y,R,live?tint:locked?'#0c4149ed':'#102344cd',live?white:locked?mint:'#f6fcffbc',live?6:4);
-  if(live||locked){
-   circ(x,y,R*.806,locked?'#115357':'#fff1ac55',live?dark:'#8fffea94',live?4:3);
-   if(live)circ(x,y,R*.911,null,'#ffffefac',6,PI*1.13,PI*1.62)
-  }else circ(x,y,R*.86,null,'#9dc6f09a',2.5);
-  if(locked)check(x,y,R,mint);
-  else if(text)label(text,x,y+R*.075,R*(text.length>1?.57:1.03),live?dark:white,null,true)
+  Medals.bezelAt(ctx,x,y,R,locked?'ok':crystal?'gem':live?'on':'off',crystal?Medals.gems[text][0]:tint);
+  if(locked)check(x,y,R*1.12,mint);
+  else if(crystal)Medals.token(ctx,x,y,R*.625,text);
+  else if(text)label(text,x,y+R*.064,R*(text.length>=4?.405:text.length===3?.487:text.length===2?.615:.905),live?dark:white,null,false,R*1.28)
  }
  function trace(pts,tint,wide=1){
-  poly(pts,null,'#05132cbd',40*wide);
-  poly(pts,null,'#ffffffcb',27*wide);
-  poly(pts,null,tint,16*wide)
+  poly(pts,null,'#030912bf',41*wide);
+  poly(pts,null,'#cedee5d9',31*wide);
+  poly(pts,null,'#17223b',26*wide);
+  poly(pts,null,tint,14*wide);
+  poly(pts,null,'#fffdecbb',4.4*wide);
+  if(!options.gentle){ctx.save();ctx.setLineDash([9*wide,61*wide]);ctx.lineDashOffset=-(time*161)%70;poly(pts,null,'#fff',8*wide);ctx.restore()}
  }
  function guideArrow(a,z,t,w,col){
   let ang=Math.atan2(z[1]-a[1],z[0]-a[0]);
   let x=lerp(a[0],z[0],t),y=lerp(a[1],z[1],t);
-  chevron(x,y,w*1.19,ang,dark);chevron(x,y,w,ang,col)
+  Medals.bolt(ctx,x,y,ang,w*1.13,col)
  }
  function drawStrike(){
   renderTrial(ctx,b,{area,circ,poly,label,streak,fade,check,chevron,pulse,node,trace,guideArrow,sx,sz,aspect,assist,mint,hot,green,amber,dark,white,ink})
@@ -150,7 +153,7 @@ function battleOverlay(ctx,c,p,W,H){
   }
   if(!finish||t<.31){
    ctx.save();ctx.globalAlpha=clamp((.71-t)*6);
-   shadowLabel('命中  −1',0,548-94*a,(75+12*sin(a*PI))*sz,'#ffee68');ctx.restore();
+   shadowLabel(b.required===3?(finish&&!b.results.at(-1)?.hit?'已达标':'命中  '+b.hits+' / 5'):'命中  −1',0,548-94*a,(75+12*sin(a*PI))*sz,'#ffee68');ctx.restore();
    if(!finish&&b.attempt<5)shadowLabel('下一招 · '+SKILLS[b.cards[b.attempt]][0],0,909,42*sz,white)
   }else{
    const t=clamp((b.t-.31)/.34);
@@ -189,6 +192,10 @@ function battleOverlay(ctx,c,p,W,H){
  }else if(phase==='success'){
   shadowLabel('挑战成功',0,485,86*sz,amber);
   shadowLabel(match.practice?'用时 '+p.lastSkill.toFixed(2)+' 秒':p.qChain%2?'冲刺启动':'护盾 +1   ·   冲刺启动',0,605,48*sz,mint)
+ }else if(phase==='grace'){
+  health();
+  shadowLabel('超时 · 免伤',0,497,76*sz,mint);
+  shadowLabel(b.attempt<5?'下一招 · '+SKILLS[b.cards[b.attempt]][0]:'命中 '+b.hits+' 招 · 已达标',0,909,42*sz,white)
  }else if(phase==='escape'){
   shadowLabel('BOSS 撤退',0,435,87*sz,white);
   shadowLabel('命中 '+b.hits+' / 5',0,552,54*sz,amber)
@@ -201,7 +208,7 @@ function battleOverlay(ctx,c,p,W,H){
   area(-206,-63,412,69,13,'#f33452');
   label(match.practice?'BOSS 练习':'BOSS  ·  '+String(b.number).padStart(2,'0'),0,-26,46,white,null,true);
   label(enemy.name,0,61,78,white);
-  shadowLabel('五招全中 · 首招 '+SKILLS[kind][0],0,188,40,amber);
+  shadowLabel((b.required===3?'五招中三 · 首招 ':'五招全中 · 首招 ')+SKILLS[kind][0],0,188,40,amber);
   for(let s of S)for(let j=0;j<3;j++)chevron(s*(219+j*43)*wide,57,57,s<0?0:PI,j===1?white:amber);
   ctx.restore()
  }else{

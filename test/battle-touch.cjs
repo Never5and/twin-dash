@@ -3,7 +3,7 @@ const lite=!!process.env.LITE;
 run(async(p,snap)=>{
  const t=await touch(p),btn=(cmd,v)=>'[data-do="'+cmd+'"]'+(v===undefined?'':'[data-v="'+v+'"]');
  if(lite){await p.goto(p.url().split('#')[0]+'#lite');await p.reload();await p.waitForFunction(()=>document.querySelector('#loading').hidden)}
- await p.evaluate(()=>{DEV.freeze();DEV.config({map:2,audio:false,quality:1,solo:false,assist:false})});
+ await p.evaluate(difficulty=>{DEV.freeze();DEV.config({map:2,difficulty,audio:false,quality:1,solo:false,assist:false})},process.env.FAST?'fast':'easy');
  assert.equal(await p.evaluate(()=>!!DEV.gl.lite),lite);
  const tick=s=>p.evaluate(s=>DEV.tick(s),s),state=()=>p.evaluate(()=>DEV.state);
  await t.tap(btn('settings'));await t.tap(btn('touchTest'));
@@ -38,7 +38,8 @@ run(async(p,snap)=>{
  }
  assert.equal(new Set(record).size,5);assert.equal((await state()).panel,'result');assert.equal((await state()).match.winner,0);
  assert.equal(await p.locator('.movesList .moveGood').count(),5);
- assert((await state()).options.bossPB[1]>0);
+ const opt=(await state()).options;
+ assert((opt.difficulty==='easy'?opt.easyRecords:opt).bossPB[1]>0);
  await p.waitForTimeout(260);
  await t.tap('.movesList button');await tick(.56);
  assert.equal(await p.evaluate(()=>DEV.race.drill),record[0]-1);

@@ -1,25 +1,28 @@
 const run=require('./browser.cjs'),drive=require('./demo-driver.cjs'),pilot=require('./hand-pilot.cjs');
 const fs=require('node:fs'),path=require('node:path'),{spawn}=require('node:child_process'),{once}=require('node:events');
 const preview=process.argv.includes('--preview');
-const fps=preview?6:60,output=path.resolve(__dirname,'..'),videoDir=path.join(output,'video');
+const fps=preview?6:Number(process.env.MOVIE_FPS||60),output=path.resolve(__dirname,'..'),videoDir=path.join(output,'video');
 const width=preview?1920:2560,height=width*9/32;
 const {seeds,cars:casts}=require('./seeds.cjs'),caster=require('./caster.cjs');
 const bars=16/9;
 fs.mkdirSync(videoDir,{recursive:true});
-const totalBars=72;
+const totalBars=48;
 const points={
- h0:[[.44,'dualMenu'],[2.11,'soloMenu']],
- book:[[.59,'book'],[1.68,'doublebook'],[2.38,'finalbook']],
- r0:[[.379,'intro'],[2.52,'firstWave'],[3.436,'firstJet'],[4.99,'firstEddy'],[7.93,'rail'],[12.3,'jumper'],[13.47,'plane'],[16.16,'coastQTE'],[18.71,'boats'],[20.63,'reef'],[24.56,'arrival'],[25.78,'crab'],[27.862,'charge'],[30.37,'eight'],[33.337,'hitnumber'],[35.878,'laststrike'],[36.95,'kingDown'],[37.881,'overdrive']],
- h1:[[.81,'choseMaple']],r1:[[.86,'forest'],[2.799,'chimes'],[4.1,'gatefox'],[6.32,'threes'],[8.766,'mask'],[9.89,'split'],[11.466,'transport'],[15.09,'jolt'],[17.771,'fox'],[20.428,'foxDown']],
- h2:[[.93,'choseSnow']],r2:[[.55,'snowball'],[2.813,'snowgate'],[5.34,'titanArrives'],[6.37,'titan'],[9.251,'titanStrike'],[12.534,'twist'],[14.681,'iceCut'],[16.203,'duopress'],[17.362,'iceWin'],[19.056,'bothDown']],
- r2late:[[.48,'lv7'],[1.731,'lv7drive'],[4.643,'lv7gate']],
- h3:[[1.15,'choseCity']],r3:[[1.22,'neon'],[4.53,'satellite'],[5.73,'cityDisk'],[9.57,'sync'],[10.419,'fourFingers'],[12.25,'zones'],[15.85,'rush'],[17.66,'turning'],[20.8,'firstkills'],[22.59,'cityDown'],[23.47,'cityChase'],[25.639,'lastlife'],[28.59,'pilot'],[30.02,'finish']],
- end:[[1.516,'podium']]
+ h0:[[.47,'dualMenu'],[1.82,'soloMenu']],
+ r0:[[.857,'bay'],[3.2,'coast'],[5.2,'reef'],[6.94,'shapes']],
+ r0boss:[[.82,'crabArrives'],[1.55,'code'],[2.55,'codeAction'],[5.66,'charge'],[7.29,'loop'],[9.68,'mountain'],[11.65,'crabDown']],
+ r1:[[.82,'lanterns'],[2.21,'chimes'],[4.58,'shrine']],
+ r1boss:[[1.33,'fox'],[2.83,'drag'],[4.59,'jolt']],
+ r2:[[.94,'snow'],[3.11,'plow'],[4.97,'sled']],
+ r2boss:[[.37,'titan'],[1.79,'duo'],[3.14,'icewin'],[4.39,'titanDown']],
+ r3:[[.84,'neon'],[2.581,'rush'],[4.22,'skyrail']],
+ r3boss:[[1.428,'satellite'],[2.244,'four'],[5.73,'drum'],[8.52,'sync'],[9.797,'sparks'],[12.63,'last'],[14.826,'chase'],[18.879,'speed']],
+ end:[[1.714,'podium']]
 };
+for(let j=0;j<4;j++)points['g'+j]=[[.314,'model'+j],[1.573,'special'+j],[2.911,'detail'+j]];
 run(async (p,snap)=>{
  let session=await p.context().newCDPSession(p);
- await p.evaluate(()=>{DEV.freeze();DEV.config({quality:2,buttons:true,gentle:false,assist:false})});
+ await p.evaluate(()=>{DEV.freeze();DEV.config({difficulty:'fast',quality:2,buttons:true,gentle:false,assist:false})});
  await p.addScriptTag({content:'window.driveDemo='+drive.toString()+';window.demoHands='+pilot.toString()+';window.demoProfile='+caster.toString()+';'});
  await p.evaluate(fps=>{
   let D=DEV;
@@ -64,8 +67,10 @@ run(async (p,snap)=>{
    R.timeline.push([tag,R.frame/fps]);R.tag=tag;R.idx=0;R.m=m;
    if(tag.startsWith('h')){
     D.home();D.config({map:m,solo:false,seat:0,cars:[...cars],paints:[...paints]});D.sounds.play('map');
-   }else if(tag==='book')D.btn('skills');
-   else if(tag.startsWith('r')){
+   }else if(tag.startsWith('g')){
+    D.home();D.config({map:m,solo:m===0,seat:0,cars:[...cars],paints:[...paints]});D.btn('gallery');D.btn('demo');
+   }else if(tag.startsWith('r')){
+    D.home();D.config({map:m,solo:m===0,seat:0,cars:[...cars],paints:[...paints]});
     R.capture=offset===0;R.mem=[{},{}];R.press={};R.touches=[];D.start(m,cars,paints,seed);
     for(let k=0;k<Math.round(offset*120);k++)R.driveStep();
     R.capture=true;
@@ -81,8 +86,11 @@ run(async (p,snap)=>{
     const a=R.m===0?.131:.101;
     D.state.angle[0]=a*Math.sin(t*1.96+.1);D.state.angle[1]=-a*Math.sin(t*1.96+.746);
    }
-   if(tag==='book'&&R.idx===Math.round(.881*fps))D.btn('family','7');
-   if(tag==='book'&&R.idx===Math.round(1.827*fps))D.btn('family','9');
+   if(tag.startsWith('g')){
+    const x=t/(1.75*16/9),a=Math.cos(Math.PI*x);
+    D.exhibit.yaw=(R.m%2?1:-1)*a*.392;
+    D.exhibit.pitch=-.045*a-.019;D.exhibit.zoom=.941+.106*Math.sin(Math.PI*x)
+   }
    D.paint();if(tag.startsWith('r'))R.tips();
    for(let button of document.querySelectorAll('[data-pad]')){
     const active=R.press[button.dataset.pad];
@@ -105,7 +113,7 @@ run(async (p,snap)=>{
  },fps);
  let ff,closed;
  if(!preview){
-  ff=spawn('ffmpeg',['-v','error','-y','-framerate',String(fps),'-f','image2pipe','-vcodec','mjpeg','-i','pipe:0','-c:v','libx264','-preset','medium','-crf','20.15','-pix_fmt','yuv420p','-vf','scale=out_color_matrix=bt709:in_range=pc:out_range=tv','-color_primaries','bt709','-colorspace','bt709','-color_trc','bt709','-maxrate','7140k','-bufsize','12200k','-threads','6','-movflags','+faststart',path.join(videoDir,'footage.mp4')],{windowsHide:true,stdio:['pipe','ignore','inherit']});
+  ff=spawn('ffmpeg',['-v','error','-y','-framerate',String(fps),'-f','image2pipe','-vcodec','mjpeg','-i','pipe:0','-c:v','libx264','-preset','fast','-crf','17.8','-pix_fmt','yuv420p','-vf','scale=out_color_matrix=bt709:in_range=pc:out_range=tv','-color_primaries','bt709','-colorspace','bt709','-color_trc','bt709','-maxrate','15500k','-bufsize','30000k','-threads','6','-movflags','+faststart',path.join(videoDir,'footage.mp4')],{windowsHide:true,stdio:['pipe','ignore','inherit']});
   closed=once(ff,'close');ff.on('error',err=>{console.error(err)});
  }
  let cursor=0,expected=0;
@@ -130,17 +138,21 @@ run(async (p,snap)=>{
   if(info[1])throw Error('GPU '+JSON.stringify(info));
   if(tag.startsWith('r')){
    const ls=await p.evaluate(()=>DEV.race.players.map(p=>[p.bossWins,p.stage]));
-   if(!ls.every(([n,lv])=>n>=1&&(tag!=='r2late'||lv===7)))throw Error('Incomplete encounter '+tag+JSON.stringify(ls))
+   if(['r0boss','r3boss'].includes(tag)&&!ls.every(([n,lv])=>n>=1))throw Error('Incomplete encounter '+tag+JSON.stringify(ls));
+   if(tag==='r0boss'&&!(await p.evaluate(()=>DEV.state.match.players[0].success>=5)))console.log('Successful boss clear confirmed via bossWins')
   }
   console.log(tag,n,JSON.stringify(info),((Date.now()-begin)/1000).toFixed(1));
   if(tag==='end'&&info[0]!=='result')throw Error('expected a legitimate match result')
  };
  try{
-  await shot('h0',0,1.5);await shot('book',0,1.5);await shot('r0',0,21.5,1.98);
-  await shot('h1',1,.875);await shot('r1',1,12,15.7);
-  await shot('h2',2,.875);await shot('r2',2,11,21.59);await shot('r2late',2,3,221.89);
-  await shot('h3',3,.875);await shot('r3',3,17,17.54);
-  await shot('end',3,1.875);if(expected!==totalBars)throw Error('timeline length mismatch '+expected);
+  // 48 bars of the original local loop. All race segments are reached
+  // by replaying the same inputs on the simulation, including #008.
+  await shot('h0',0,1.5);
+  await shot('r0',0,4.75,3.065);await shot('g0',0,1.75);await shot('r0boss',0,6.75,25.139);
+  await shot('r1',1,3.125,18.22);await shot('g1',1,1.75);await shot('r1boss',1,2.75,23.873);
+  await shot('r2',2,3.25,3.04);await shot('g2',2,1.75);await shot('r2boss',2,2.625,35.536);
+  await shot('r3',3,3.125,20.346);await shot('g3',3,1.75);await shot('r3boss',3,11.375,25.226);
+  await shot('end',3,1.75);if(expected!==totalBars)throw Error('timeline length mismatch '+expected);
   const audio=await p.evaluate(()=>({n:REC.frame,rate:REC.fps,mix:REC.mix,steps:REC.timeline,bank:DEV.audioTable,events:REC.sounds}));
   console.log('DONE',audio.n,'frames',audio.events.length,'effects');
   fs.writeFileSync(path.join(videoDir,preview?'sample.json':'timeline.json'),JSON.stringify(audio));

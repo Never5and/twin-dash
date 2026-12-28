@@ -14,15 +14,20 @@ host(url=>run(async(p,snap,browser)=>{
  await Promise.all([p.locator('a[href="p1"]').click(),r.locator('a[href$="p2#lite"]').click({timeout:5200})]);
  const pair=[p,r];
  try{
-  await both(pair,t=>t.waitForSelector('#partner.online',{state:'visible',timeout:11500}));
+  await both(pair,t=>t.waitForSelector('#partner.online',{state:'visible',timeout:45000}));
   assert.deepEqual(await both(pair,t=>t.evaluate(()=>document.querySelector('main').classList.contains('lightweight'))),[false,true]);
   const pads=await both(pair,t=>touch(t));
+  for(const mode of ['fast','easy']){
+   await pads[0].tap(btn('difficulty',mode));
+   await both(pair,t=>t.waitForSelector(btn('difficulty',mode)+'[aria-pressed="true"]'));
+  }
   await pads[0].tap(btn('map',1));
   await r.waitForSelector(btn('map',1)+'[aria-pressed="true"]');
   await pads[0].tap(btn('car','0:1'));await pads[1].tap(btn('paint','1:0'));
   await p.waitForTimeout(330);
   await both(pads,b=>b.tap(btn('start')));
   await both(pair,t=>t.waitForSelector('#app[data-state=run]',{timeout:5800}));
+  assert.deepEqual(await both(pair,(t,i)=>t.locator('#hp'+i+' >.ic:not(.gone)').count()),[5,5]);
   await both(pads,(b,i)=>b.swipes([[513,370,i?650:374,375]]));
   await p.waitForTimeout(1215);
   await both(pair,t=>t.waitForFunction(()=>parseInt(document.querySelector('.raceSide:has(.hudScore)').innerText)||Array.from(document.querySelectorAll('.hudScore>b:not(.ptag)')).some(n=>Number(n.innerText)>15)));

@@ -6,6 +6,8 @@ function renderTrial(ctx,b,ui){
  const rr=clamp(min(sx*1.19,sz),.46,1);
  const xy=p=>[p.x*sx,p.y],vec=p=>xy(trialNode(p,t));
  const cool='#84ddff';
+ // Give players a moment to read first. No hints for hidden or memory tasks.
+ const coach=c.easy&&options.help&&!s.preview&&t-max(0,s.pulseAt)>=.85;
  let hint=assist&&s.single?s.single:s.hint,accent=amber;
  let stage=c.steps.length>1?'第 '+(c.step+1)+' / '+c.steps.length+' 步':'',counter='';
  function count(n){if(n>1)counter=(idx+1)+' / '+n}
@@ -15,10 +17,7 @@ function renderTrial(ctx,b,ui){
   label(text,x,y+1,size,col,null,false,width-15)
  }
  function arrow(x,y,d,z,col){
-  ctx.save();ctx.translate(x,y);ctx.rotate(d);
-  poly([[-z*.55,0],[z*.42,0]],null,col,z*.195);
-  poly([[z*.056,-z*.41],[z*.51,0],[z*.056,z*.41]],null,col,z*.195);
-  ctx.restore()
+  Medals.bolt(ctx,x,y,d,z,col)
  }
  function guide(line,col=white,w=5,dash=[13,17]){
   ctx.save();if(dash)ctx.setLineDash(dash);poly(line,null,'#061731a6',w+7);poly(line,null,col,w);ctx.restore()
@@ -34,9 +33,7 @@ function renderTrial(ctx,b,ui){
   if(v>0)circ(x,y,R,null,color,11*rr,a,a+TAU*v)
  }
  function slot(x,y,R,col=white,l=''){
-  circ(x,y,R,'#081833bf',dark,12*rr);
-  circ(x,y,R,null,col,5*rr);
-  circ(x,y,R*.835,null,col,3*rr);
+  Medals.bezelAt(ctx,x,y,R,'hole',col);
   for(let i=0;i<4;i++){
    const a=PI*i*.5;
    poly([[x+R*1.124*cos(a),y+R*1.124*sin(a)],[x+R*.751*cos(a),y+R*.751*sin(a)]],null,col,6*rr)
@@ -46,13 +43,23 @@ function renderTrial(ctx,b,ui){
  function tapField(){
   const preview=t<s.preview,focus=s.order[idx],remaining=s.order.slice(idx);
   count(s.order.length);
-  if(s.ribbon&&(!s.hideRibbon||preview)){
-   const n=s.ribbon.length,dx=88*rr;
-   area(-dx*n*.5-10,133,dx*n+20,83,18,'#06102ee9','#caefff93',3);
+  if(s.wanted){
+   const txt=Medals.gems[s.wanted][3];
+   area(-133*rr,131,266*rr,92,21,'#060f1ef7','#e1e9efbb',3);
+   Medals.token(ctx,-78*rr,176,34*rr,s.wanted);
+   label('找'+txt,39*rr,179,38*rr,white,null,false,155*rr);
+   hint='点掉所有'+txt+'，顺序不限'
+  }else if(s.ribbon&&(!s.hideRibbon||preview)){
+   const n=s.ribbon.length,dx=109*rr;
+   area(-dx*n*.5-10,124,dx*n+20,102,20,'#040c18ef','#b9d3eba8',3);
    s.ribbon.forEach((l,i)=>{
     let x=(i-(n-1)*.5)*dx,live=!s.any&&!preview&&idx===i,past=!s.any&&!preview&&i<idx;
-    area(x-dx*.464,140,dx*.928,68,14,live?amber:preview?'#6efff4':past?'#044958':'#2b4568');
-    label(''+l,x,178,43*rr,live||preview?dark:past?mint:white,null,true)
+    area(x-dx*.451,133,dx*.902,84,14,live?'#4c3619':past?'#103135':'#17253c',live?amber:past?mint:'#546985',live?4:2);
+    if(Medals.gems[l]){
+     ctx.save();if(past)ctx.globalAlpha=.44;Medals.token(ctx,x,175,34*rr,l);ctx.restore();
+    }else label(''+l,x,179,48*rr,live?amber:past?mint:white,null,false);
+    if(past)check(x,176,58*rr,mint);
+    if(live)area(x-dx*.21,210,dx*.42,6,3,amber)
    })
   }else if(preview){
    badge(0,169,'记住位置   '+(s.preview-t).toFixed(1)+'s',mint,32*sz)
@@ -71,16 +78,19 @@ function renderTrial(ctx,b,ui){
    const q=s.nodes[i],[x,y]=vec(q),last=s.doneIds.at(-1)===i;
    if(s.hide&&i!==focus)continue;
    let l=q.l,done=s.doneIds.includes(i)&&!remaining.includes(i);
-   const active=s.lit?i===focus&&(!s.anchor||anchored):false;
+   const suggest=coach&&!s.lit&&!s.hide&&!s.hideRibbon&&!s.conceal&&!s.pairs&&!s.any&&i===focus;
+   const active=(s.lit?i===focus:suggest)&&(!s.anchor||anchored);
    let openPair=s.pairs&&idx%2===1&&last;
    if(s.conceal&&!preview&&!done)l='?';
    if(s.countdown)l=''+remaining.filter(j=>j===i).length;
-   if(s.hide||s.lit&&!l)l=c.id===12?'★':'';
+   if(s.hide||s.lit&&!l)l=c.id===12&&active?'★':'';
    let state=openPair?'on':done?'ok':active||preview||s.countdown?'on':'off';
    node(x,y,size*(done&&!openPair?.823:1),l,state,preview||openPair?mint:amber);
-   if(s.lit&&active&&!l){
-    circ(x,y,size*.435,dark);circ(x,y,size*.261,white)
+   if(suggest&&active){
+    circ(x,y,size*1.143,null,dark,13*rr);
+    circ(x,y,size*1.143,null,amber,7*rr)
    }
+   if(s.lit&&active&&!l)Medals.lens(ctx,x,y,size*.477,amber);
    if(last&&s.t-s.pulseAt<.198&&!options.gentle){
     const q=clamp((s.t-s.pulseAt)/.198);
     circ(x,y,size*(1.12+q*.56),null,mint,11*(1-q)+.2)
@@ -146,7 +156,10 @@ function renderTrial(ctx,b,ui){
    const decoy=k<0,past=k<idx&&!live;
    const fill=live?amber:decoy?'#202d45':past?'#11465a':r==='pick'?'#e7be32':'#294261';
    const text=live||r==='pick'&&!past?dark:decoy?'#677896':past?mint:white;
-   area(x-dx*.455,149,dx*.91,h,15,fill,live?white:null,4);
+   const cap=Medals.cast(ctx,x,149,dx*.91,h,live?'#fff9ae':'#94afd13d',fill,fill,live?'#ffac22':'#0310205e');
+   area(x-dx*.455,149,dx*.91,h,15,fill,live?white:decoy?'#3c5270':'#8193ad',live?4:2);
+   area(x-dx*.455,149,dx*.91,h,15,cap);
+   area(x-dx*.345,154,dx*.69,4,2,live?'#ffffff99':'#e4f8ff47');
    arrow(x,205,d,65*rr,text);
    if(past&&!decoy)check(x+dx*.247,164,22,mint);
    if(s.lengths||r==='return'){
@@ -168,7 +181,11 @@ function renderTrial(ctx,b,ui){
    trace([xy(s.start),held],mint,.7*rr);
    circ(...held,36*rr,white,mint,8*rr)
   }
-  node(...a,81*rr,'起',held?'ok':'on')
+  node(...a,81*rr,coach&&!held?'':'起',held?'ok':'on');
+  if(coach&&!held){
+   const d=s.angles[idx];
+   arrow(...a,Math.atan2(sin(d),cos(d)*sx),84*rr,dark)
+  }
  }
  function dragField(){
   count(s.jobs.length);
@@ -188,9 +205,8 @@ function renderTrial(ctx,b,ui){
    const z=job.trap;
    ctx.save();ctx.scale(sx,1);
    fade(z.x,z.y,z.r*1.62,hot);
-   circ(z.x,z.y,z.r,'#e21739db',white,7);
+   Medals.hazard(ctx,z.x,z.y,z.r);
    circ(z.x,z.y,z.r+17,null,hot,5);
-   for(let ang of [PI/4,-PI/4])streak(z.x,z.y,ang,1.12*z.r,39,white);
    ctx.restore()
   }
   if(job.via)job.via.forEach((a,i)=>{
@@ -198,7 +214,7 @@ function renderTrial(ctx,b,ui){
    if(s.via>i)node(...z,47*rr,'','ok');
    else slot(...z,48*rr,i===s.via?amber:cool,''+(i+1))
   });
-  const target=s.via===(job.via?.length||0)&&!!p&&gap(trialNode(job.b,t),s.trails[0])<106;
+  const target=s.via===(job.via?.length||0)&&!!p&&gap(trialNode(job.b,t),s.trails[0])<=106+(c.easy?22:0);
   slot(...b,94*rr,target?green:white,s.showJobs?''+job.name:'');
   if(target)pulse(...b,103*rr,green);
   if(p)slot(...a,33*rr,'#bfe2f2');
@@ -225,42 +241,38 @@ function renderTrial(ctx,b,ui){
   }else if(s.style==='bar'){
    const sign=(idx%2?-1:1)*(s.back||1),w=856*sx,mid=167;
    ctx.save();ctx.scale(sign,1);
-   const pos=w*(frac-.5),left=w*(start-.5);
-   area(-w*.5-20,mid-34,w+40,68,21,dark,white,3);
-   area(-w*.5,mid-11,w,22,11,'#415478');
-   area(left,mid-22,w*(1-start),44,10,green);
-   area(pos-10,mid-46,20,92,10,charge,white,4);ctx.restore()
+   Medals.stripe(ctx,area,w,mid,start,frac,charge,green);ctx.restore()
   }else if(s.style==='dial'){
    const d=s.turn||1,ang=(s.origin||0)+idx*PI*.67,Z=TAU*.941;
    const a=ang+frac*Z*d,lo=ang+start*Z*d,hi=ang+Z*d;
-   circ(x,y,R*1.402,'#081431d5','#cadfffdf',4);
-   for(let j=0;j<36;j++){
-    let z=TAU*j/36;
-    poly([[x+R*1.16*cos(z),y+R*1.16*sin(z)],[x+R*1.29*cos(z),y+R*1.29*sin(z)]],null,white,3*rr)
-   }
-   circ(x,y,R*1.211,null,green,R*.325,min(lo,hi),max(lo,hi));
+   Medals.tach(ctx,x,y,R*1.46);
+   circ(x,y,R*1.177,null,'#003b26',R*.364,min(lo,hi),max(lo,hi));
+   circ(x,y,R*1.177,null,green,R*.294,min(lo,hi),max(lo,hi));
+   circ(x,y,R*1.208,null,'#fbffecbc',R*.071,min(lo,hi),max(lo,hi));
    const z=[x+R*1.464*cos(a),y+R*1.464*sin(a)];
    poly([[x,y],z],null,dark,23*rr);poly([[x,y],z],null,charge,14*rr);circ(...z,R*.132,charge,white,4)
   }else if(s.style==='signal'){
    const col=hit?green:dt<.571?hot:amber;
-   area(x-131*rr,y-188*rr,262*rr,74*rr,24*rr,dark,white,4*rr);
+   const trim=Medals.cast(ctx,x,y-192*rr,268*rr,82*rr,'#d2e0e9','#1b3350','#060e22','#8696a7');
+   area(x-134*rr,y-192*rr,268*rr,82*rr,21*rr,trim,'#041124',5*rr);
+   area(x-128*rr,y-187*rr,256*rr,72*rr,18*rr,'#061220');
    [hot,amber,green].forEach((c,i)=>{
     let X=x+(i-1)*82*rr,Y=y-151*rr;
     if(col===c)fade(X,Y,81*rr,c);
-    circ(X,Y,27*rr,col===c?c:'#45506a',col===c?white:'#697895',3*rr)
+    Medals.lens(ctx,X,Y,34*rr,c,col===c)
    })
   }else if(s.style==='merge'){
    const d=(1-f)*337*sx;
    guide([[x-337*sx,y],[x+337*sx,y]],'#d7eeff9a',5);
    for(let side of [-1,1]){
     const color=hit?green:side===1?mint:amber;
-    fade(x+side*d,y,106*rr,color);circ(x+side*d,y,56*rr,color,white,5*rr)
+    fade(x+side*d,y,106*rr,color);Medals.lens(ctx,x+side*d,y,56*rr,color)
    }
    if(hit)circ(x,y,94*rr,null,green,14*rr)
   }
   const rad=R*(s.style==='ring'||s.style==='grow'?.716:.841);
-  circ(x,y,rad,hit?green:down?mint:ink,hit?white:charge,8*rr);
-  label(text,x,y+2,rad*.94,hit||down?dark:white);
+  Medals.bezelAt(ctx,x,y,rad,hit||down?'on':'off',hit?green:down?mint:charge);
+  label(text,x,y+2,rad*.854,hit||down?dark:white);
   if(hit)ring(x,y,rad*1.186,green,(duration-dt)/s.window)
  }
  function holdField(){
@@ -271,13 +283,7 @@ function renderTrial(ctx,b,ui){
   if(holding&&n.move)poly([[x,y],xy(s.trails[0])],null,mint,16*rr);
   if(s.band){
    const w=631*sx;
-   area(-w*.5-11,145,w+22,56,20,dark,white,3);
-   area(-w*.5,155,w,36,12,'#31456d');
-   const x0=w*(s.length/cap-.5);
-   area(x0,155,w/2-x0,36,8,green);
-   const now=w*(s.charge/cap-.5);
-   if(holding)area(-w*.5,168,w*s.charge/cap,10,5,amber);
-   area(now-8,134,16,78,6,white,dark,3)
+   Medals.stripe(ctx,area,w,173,s.length/cap,clamp(s.charge/cap),reached?green:amber,green,true)
   }
   node(x,y,R,reached?'松':holding?n.move?'跟':Math.round(f*100)+'%':'按','on',reached?green:holding?mint:amber);
   ring(x,y,R*1.26,reached?green:mint,reached?1-(s.charge-s.length)/s.band:f);

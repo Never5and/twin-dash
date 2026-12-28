@@ -73,7 +73,7 @@ class LaneLink{
  wake(){clearTimeout(this.timer);if(!this.busy&&!this.stopped)this.timer=setTimeout(()=>this.sync(),0)}
  payload(op){
   let o={who:this.who,i:this.i,n:++this.serial,round:this.round,rev:this.rev,op,
-   phase:this.data?.phase||'home',car:options.cars[this.i],paint:options.paints[this.i],map:options.map,assist:options.assist};
+   phase:this.data?.phase||'home',car:options.cars[this.i],paint:options.paints[this.i],map:options.map,difficulty:options.difficulty,assist:options.assist};
   if(match&&this.round){
    let p=match.players[this.i];
    o.score={z:p.z,v:p.v,tick:match.ticks,health:p.health,gems:p.gems,clears:p.clears,success:p.success,tests:p.tests,bossWins:p.bossWins,bossHits:p.bossHits,bossTrials:p.bossTrials,stage:p.stage}
@@ -118,16 +118,16 @@ class LaneLink{
   if(d.phase==='home'){
    if(match||changed&&prev){enterHome(true);if(prev&&prev!=='result')toast('双方已返回选车',1.65)}
    let update=false;
-   if(this.i&&(d.map!==options.map||d.assist!==options.assist)){
-    options.map=d.map;options.assist=d.assist;update=true;
+   if(this.i&&(d.map!==options.map||d.difficulty!==options.difficulty||d.assist!==options.assist)){
+    options.map=d.map;options.difficulty=d.difficulty;options.assist=d.assist;update=true;
    }
    options.cars[this.j]=d.cars[this.j];options.paints[this.j]=d.paints[this.j];
-   if(update){updateHome();if(panel==='guide'||panel==='settings'||panel==='bossGuide')openPanel(panel);dirty=true}
+   if(update){updateHome();if(panel==='guide'||panel==='settings'||panel==='bossGuide'||panel==='skills')openPanel(panel);dirty=true}
   }else{
    const fresh=d.round!==this.round||!match;
    if(fresh){
     this.round=d.round;
-    Object.assign(options,{map:d.map,cars:d.cars.slice(),paints:d.paints.slice(),assist:d.assist});
+    Object.assign(options,{map:d.map,difficulty:d.difficulty,cars:d.cars.slice(),paints:d.paints.slice(),assist:d.assist});
     updateHome();save();startRace(false,d.seed,true);
    }
    if(match&&!match.over)match.remote();

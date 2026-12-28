@@ -1,20 +1,9 @@
 // Each theme has one solid lane blocker, one full-width hurdle, one low ceiling,
 // and one hazard that changes lanes. The three visual cues have the same meaning everywhere.
 function makeObstacles(g){
- const add=(name,form,opt)=>g.register(name,form,opt);
+ const add=(name,form,opt)=>fitObstacle(g,name,form,opt);
  const red='#ff3c33',yellow='#ffcc37',black='#14233c',cyan='#30f7ff',ivory='#fff7e0',rose='#fe4231';
- function chevrons(up){
-  let f=new Form();
-  f.panel(0,0,.024,1.287,1.12,.118,.214,'#1b2840');
-  f.panel(0,0,-.059,1.174,1.014,.052,.161,up?'#ff8520':'#6539ff',1);
-  for(let y of [-.164,.164])for(let t of S)f.box(t*.194,y,-.115,.535,.166,.056,ivory,1,(up?-1:1)*.588*t);
-  return f
- }
- add('up',chevrons(true));add('down',chevrons(false));
- let stop=new Form().panel(0,0,.047,1.28,1.28,.166,.182,'#171932',0,PI/4);
- stop.panel(0,0,-.071,1.159,1.159,.134,.165,'#ff2a30',1,PI/4);
- for(let t of S)stop.box(0,0,-.165,1.01,.209,.055,'#fff8d2',1,t*PI/4);
- add('stop',stop);
+ for(let key of ['up','down','stop'])add(key);
  let route=new Form();
  for(let t of S)route.box(t*.86,.028,0,.092,.032,3.4,rose,1);
  for(let j of [-1,0,1])route.box(0,.028,j*1.02,1.39,.043,.25,red,1);
@@ -33,48 +22,11 @@ function makeObstacles(g){
  }
  for(let j=-4;j<=4;j++)parcel.box(j*.267,.37,-1.17,.123,.321,.047,'#231e33',0,-.45);
  add('block0',parcel);
- let rope=new Form().beam([-5.47,.456,0],[5.47,.456,0],.154,.154,'#d76126',0,8);
- for(let j=-7;j<=7;j++){
-  let x=j*.76,h=.48+.043*cos(j*2);
-  rope.ball(x,h,0,.402,.404,.414,j%2?'#ff4b19':'#ffaf1b',0,10,5);
-  rope.beam([x-.065,h,0],[x+.065,h,0],.416,.416,ivory,0,10);
- }
- for(let t of S)rope.post(t*5.26,0,0,1.18,.235,.173,'#df4220').post(t*5.26,.74,0,.19,.228,.224,ivory).ball(t*5.26,1.186,0,.19,.127,.186,ivory,1);
- add('jump0',rope);
- let plane=new Form().ball(0,2.17,0,.832,.878,2.16,'#f99b12',2,15,9)
- .ball(0,2.818,-.146,.638,.563,1.03,'#214565',3,12,6)
- .panel(0,1.567,0,10.96,.363,1.54,.16,'#ffbe23')
- .box(0,1.583,-.783,10.493,.145,.07,'#fa4d14')
- .panel(0,2.53,1.938,3.09,.168,.824,.08,'#f6a81c').box(0,3.01,2.018,.132,1.16,1.09,'#e55228',0,0,.263);
- plane.beam([0,2.178,-1.66],[0,2.178,-2.202],.578,.403,'#404367',0,16);
- plane.ball(0,2.178,-2.29,.21,.21,.327,'#ff6a2e',2);
- for(let t of S){
-  plane.box(t*4.354,1.574,0,.79,.389,1.6,'#fff7e7');
-  plane.box(t*5.33,1.766,0,.29,.641,1.51,'#fc4b21',0,-t*.28);
-  plane.box(t*5.78,1.12,0,.194,2.24,.252,'#414c65',0,t*.23);
-  plane.box(t*2.3,1.528,-.42,1.33,.142,.027,'#3d5064');
-  plane.ball(t*1.253,1.29,.146,.269,.17,1.379,'#e55616',0,8,4)
- }
- add('duck0',plane);
+ add('jump0');add('duck0');
  let prop=new Form();
  for(let j=0;j<3;j++){let a=j*TAU/3;prop.box(.667*cos(a),.667*sin(a),0,1.032,.149,.08,black,2,a).box(1.11*cos(a),1.11*sin(a),0,.176,.153,.087,'#fffae7',1,a)}
  add('propeller',prop);
- let crab=new Form().ball(0,.972,0,1.089,.706,.908,'#ef391b',2,12,7)
- .ball(0,.76,-.248,.88,.42,.707,'#ffb132',0,10,6);
- for(let t of S){
-  for(let j=0;j<3;j++){
-   let dz=j*.55-.44;
-   crab.beam([.66*t,.79,dz],[1.29*t,.57,dz-.16],.116,.15,'#fc5320',0,6)
-   .beam([1.29*t,.57,dz-.16],[1.55*t,.062,dz-.24],.143,.041,'#dc2b15',0,6);
-  }
-  crab.beam([.42*t,1.09,-.27],[.45*t,1.87,-.565],.145,.118,red);
-  crab.ball(.446*t,1.893,-.548,.283,.34,.265,ivory).ball(.413*t,1.855,-.745,.16,.206,.117,black,2).ball(.39*t,1.922,-.854,.054,.078,.022,'#ffffff',1,6,4);
-  crab.beam([t*.808,.922,-.04],[t*1.37,1.39,-.376],.174,.15,'#d32f11')
-   .ball(t*1.418,1.529,-.372,.479,.473,.405,'#fc4818',2)
-   .beam([t*1.68,1.705,-.38],[t*1.547,2.266,-.422],.234,.018,'#ff642e')
-   .beam([t*1.182,1.72,-.452],[t*1.07,2.05,-.42],.172,.033,'#ff801c');
- }
- add('swing0',crab);
+ add('swing0');
  let drum=new Form();
  for(let t of S)drum.box(t*.989,.555,0,.19,1.533,1.64,'#5e1721',0,t*.38)
  .box(t*.954,.148,0,.409,.256,1.873,'#973523');
@@ -112,21 +64,7 @@ function makeObstacles(g){
 }
 
 function newIceObstacles(add){
- const frost=new Form(),colors=['#62a1ff','#84d8ff','#484fd6','#33deff'];
- for(let j=0;j<7;j++){
-  let a=TAU*j/7,x=cos(a),z=sin(a),top=[1.254*x,1.27+1.21*(.5+.5*cos(j*5.19)),.72*z];
-  frost.beam([x*.862,.05,z*.62],top,.485,.39,colors[j%4],3,5);
-  frost.beam(top,[x*1.375,top[1]+.603,z*.86],.39,.007,'#aff6ff',3,5);
- }
- frost.post(0,.029,0,2.64,.933,.741,'#4770ee',3,6).post(0,2.659,0,.841,.754,.005,'#9af3ff',3,6);
- add('block2',frost);
- let ridge=new Form().box(0,.29,0,11.12,.566,1.262,'#3977e7',3);
- for(let j=-8;j<=8;j++){
-  ridge.beam([j*.648,.246,0],[j*.648+.114,.866+.276*cos(j*4),-.132],.477,.011,j%2?'#73ecff':'#8caeff',3,5);
-  ridge.post(j*.627,.04,-.586,.66,.227,.086,'#c6ffff',3,6)
- }
- ridge.box(0,.155,-.872,10.963,.159,.123,'#ff7936',1);
- add('jump2',ridge);
+ add('block2');add('jump2');
  let lift=new Form().beam([-5.82,4.664,0],[5.82,4.664,0],.096,.096,'#493c65',2)
  .box(0,1.364,0,11.07,.263,.44,'#ff6334',2).box(0,1.27,-.244,10.87,.124,.084,'#fff7d9',1);
  for(let h of S)lift.box(h*5.66,2.396,0,.375,4.87,.508,'#463c5b',2);
@@ -139,12 +77,7 @@ function newIceObstacles(add){
   for(let t of S)lift.box(x+.93*t,2.97,-.89,.248,.922,.018,'#51bee5',1,.572);
  }
  add('duck2',lift);
- let snow=new Form().ball(0,0,0,1.33,1.33,1.33,'#eef8ff',0,12,8,true);
- for(let j=0;j<18;j++){
-  let a=j*2.399,b=1-2*j/18,r=sqrt(1-b*b);
-  snow.ball(1.24*r*cos(a),1.24*b,1.24*r*sin(a),.294,.287,.327,j%2?'#b0e2fc':'#e6f7ff',0,6,4,true)
- }
- add('swing2',snow);
+ add('swing2');
 }
 function newPortObstacles(add){
  let core=new Form().panel(0,1.6,0,2.985,2.983,1.846,.436,'#2b3258',2)
@@ -198,7 +131,7 @@ function makeDrops(add){
   gem.quad([[.093,.367,z],[-.256,-.047,z],[.072,-.047,z],[.172,.362,z]],'#fffbe9',1);
   gem.quad([[-.125,.047,z],[.242,.047,z],[-.172,-.368,z]],'#fff2b6',1);
  }
- add('charge',gem,{shadows:false});
+ add('charge',null,{shadows:false});
  add('halo',new Form().hoop(0,0,0,1,.024,'#d2ffff',8,32,0,PI/2),{blend:2,shadows:false});
  const gate=new Form();
  for(let h of S){
@@ -223,7 +156,7 @@ function placeObstacles(g,c,p,course){
   if(z< -1.4||p.taken.has(o))continue;
   const y=o.y+.102*sin(t*4+o.z*.34);
   g.put('charge',o.x*LANE,y,z,sin(t*3.3+o.z*.18)*.81,1,1,1,0,sin(t*4+o.z*.08)*.128);
-  g.put('glow',o.x*LANE,y,z-.126,0,.971,.971,1,0,0,'#ffd129',.276);
+  g.put('glow',o.x*LANE,y,z-.126,0,.856,.856,1,0,0,'#ffd129',.144);
   g.flatShadow(o.x*LANE,z,.544,.482,0,.39,.055)
  }
  for(let e of course.events){

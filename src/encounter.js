@@ -8,7 +8,7 @@ const BOSS_IN=1.15;
 function makeDuel(m,p,number,road,cards){
  p.invites++;p.heat=0;p.jump=p.duck=p.y=0;
  p.immunity=0;p.lane=0;p.v=0;
- return {world:m.world,road,number,phase:'intro',t:0,time:0,elapsed:0,dur:road?.529:BOSS_IN,
+ return {world:m.world,road,number,required:road?1:m.pace.required,phase:'intro',t:0,time:0,elapsed:0,dur:road?.529:BOSS_IN,
   start:p.z,origin:p.roadZ,hp:cards.length,max:cards.length,cards,type:cards[0],attempt:0,trial:null,
   hits:0,misses:0,results:[],blocked:false,paid:false,fast:0,locked:false}
 }
@@ -24,12 +24,19 @@ function beginRoad(m,p,n,drill=-1){
 }
 function armDuel(m,p,b){
  const id=b.cards[b.attempt++];
- const scale=b.road?max(.879,1-(p.stage-1)*.019):max(.842,.979-(b.number-1)*.041);
+ const scale=m.pace.easy?
+  (b.road?1.70-(p.stage-1)*.03:max(1.50,1.70-(b.number-1)*.025)):
+  (b.road?max(.879,1-(p.stage-1)*.019):max(.842,.979-(b.number-1)*.041));
  const seed=handSeed(m.seed,m.world,b.number,id,m.drill>=0?2:b.road?1:0);
- b.trial=createTrial(id,seed,scale);b.type=id;
+ b.trial=createTrial(id,seed,scale,m.pace.easy);b.type=id;
  b.phase='attack';b.t=0;b.dur=b.trial.limit;b.paid=false;b.blocked=false;
  if(!b.road)p.bossTrials++;
  p.trialCount++;m.notify(p,'readyStrike',id)
+}
+function defeatBoss(m,p,b){
+ b.hp=0;b.phase='down';b.t=0;b.dur=1.316;
+ p.bossWins++;p.lastDuel=b.elapsed;
+ m.notify(p,'knockout',b.number)
 }
 function finishGesture(m,p,b){
  const q=b.trial;
@@ -45,16 +52,21 @@ function finishGesture(m,p,b){
    b.phase='success';b.dur=m.practice?.881:.611;m.notify(p,'success')
   }else{
    p.bossHits++;
-   b.phase=b.hp?'strike':'down';b.dur=b.hp?.549:1.316;
+   b.phase='strike';b.dur=.549;
    m.notify(p,'impact',b.hits);
-   if(!b.hp){
-    p.bossWins++;p.lastDuel=b.elapsed;
-    m.notify(p,'knockout',b.number)
-   }
+   if(b.attempt===b.cards.length&&b.hits>=b.required)defeatBoss(m,p,b)
   }
  }else{
-  b.phase='hurt';b.dur=.797;b.misses++;b.blocked=!!p.shield;
-  p.qChain=0;m.notify(p,'incoming')
+  b.misses++;p.qChain=0;
+  // In easy mode the first two misses cost neither durability nor a shield.
+  // Resolve all five cards even if the objective was reached on card three.
+  if(!b.road&&b.misses<=b.cards.length-b.required){
+   b.phase='grace';b.dur=.85;
+   m.notify(p,'wrong')
+  }else{
+   b.phase='hurt';b.dur=.797;b.blocked=!!p.shield;
+   m.notify(p,'incoming')
+  }
  }
 }
 function duelInput(m,i,kind,id,x,y,assist=false){
@@ -116,9 +128,10 @@ function tickDuel(m,p,dt){
  switch(b.phase){
   case 'intro':armDuel(m,p,b);return;
   case 'success':case 'escape':case 'down':exitDuel(m,p,b);return;
-  case 'hurt':case 'strike':
+  case 'grace':case 'hurt':case 'strike':
    if(b.road){exitDuel(m,p,b);return}
    if(b.attempt<b.cards.length){armDuel(m,p,b);return}
+   if(b.hits>=b.required){defeatBoss(m,p,b);return}
    p.missedBoss++;b.phase='escape';b.t=0;b.dur=1.181;m.notify(p,'escaped')
  }
 }

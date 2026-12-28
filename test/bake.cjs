@@ -1,5 +1,6 @@
 // Optional compatibility graphics. All sprite views are rendered from the real meshes.
 const run=require('./browser.cjs'),fs=require('node:fs'),path=require('node:path');
+const url=require('node:url').pathToFileURL(path.resolve(__dirname,'../check.html')).href+'#bake';
 run(async(p,snap)=>{
  const atlas=await p.evaluate(()=>{
   DEV.freeze();
@@ -14,7 +15,7 @@ run(async(p,snap)=>{
   }
   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('FBO');
   gl.disable(gl.SCISSOR_TEST);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clearColor(0,0,0,0);
-  g.shadow=false;
+  g.shadow=g.doDome=g.doMirror=false;g.baking=true;g.tier=2;
   const cache={},out={};
   const vbuf=new Map(),uv=document.createElement('canvas'),output=document.createElement('canvas');
   function bake(name,label,m,car=-1,kind=0,paint=0,yaw=0){
@@ -37,11 +38,17 @@ run(async(p,snap)=>{
     quality=/^(portrait|guard|bossGate|jump|duck|haz|block|swing|breaker|snowWall|silk|lowBamboo|scanner|firewall|up|down|charge|stop)/.test(name)?.92:.824;
    }
    depth=-c.eye[2]*c.pitch[1]+c.eye[1]*c.pitch[0];
-   const sh=g.shapes[name],key=name+'-'+kind;
+   const sh=g.shapes[name],key=name+'-'+kind+'-'+yaw.toFixed(2);
+   if(!sh)throw Error('Unknown part '+name);
+   if(/^(maple|temple|spruce|alpineHouse|beacon|tower|regionalJet|approach|railSpan|concourse|torii|horizonBow|palm)/.test(name))ideal=506;
+   if(/^(guard.leg|guard2finger|guard.ear|guard0eye|guard2thumb|guard3fan|guard.shard|guard.flame|guard3eye)/.test(name))ideal=188;
+   if(/^(guard1head|guard3orbit|guard3sweep|guard1tail|guard3wing)/.test(name))ideal=443;
+   if(/^(fern|tuft|strand|snowRails|skiMark|paperLamp|flowers|poolGrass|winterGrass|drift|pole|shrub|gold|slip|gull|agave)/.test(name))ideal=145;
    sh.n=0;sh.instance(0,0,0,yaw,1);
    if(!cache[key]){
     gl.bindBuffer(gl.ARRAY_BUFFER,sh.bo);
     if(!vbuf.has(name)){
+     vbuf.clear();
      let b=new Float32Array(gl.getBufferParameter(gl.ARRAY_BUFFER,gl.BUFFER_SIZE)/4);
      gl.getBufferSubData(gl.ARRAY_BUFFER,0,b);vbuf.set(name,b)
     }
@@ -63,7 +70,7 @@ run(async(p,snap)=>{
    gl.viewport(0,0,W,H);
    c.proj=[2*scale*depth/w,2*scale*depth/h,-2*scale*cx/w,-2*scale*cy/h];
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-   g.use(g.lit,c);sh.upload(gl);sh.draw(gl);sh.n=0;
+   g.use(g.material(sh),c);sh.upload(gl);sh.draw(gl);sh.n=0;
    let data=new Uint8ClampedArray(W*H*4);
    gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,data);
    if(gl.getError())throw Error('read error '+name);
@@ -77,12 +84,12 @@ run(async(p,snap)=>{
    out[label]=[...[(cx-w/(2*scale)),(-oy-h/(2*scale)),w/scale,h/scale].map(n=>+n.toFixed(5)),src];
   }
   const groups=[
-   'breaker foam yacht lifeBuoy palm coasthouse light windmill wings pennant shrub flowers coast beach gull gullWing',
-   'splitFrame lowBamboo silk lamp lampStand pillar maple0 maple1 maple2 pagoda arch mist leaves streamers falls gardenLamp',
-   'snowWall snowArch fir snowbank cabin iceCluster lift liftCar snowpole herbs friend fence quartz',
-   'scanner firewall reticle spire0 spire1 spire2 spire3 blimp taxi neonPillar loop chevron tram skyrail'
+   'breaker foam yacht house beacon pier palm0 palm1 palm2 flowers tuft strand poolGrass agave gull marinaLamp bayTurn slip cordon rock0 rock2 rock3 rock4 shrub2',
+   'splitFrame lowBamboo silk maple0 maple1 maple2 temple torii paperLamp gardenLight fern0 fern2',
+   'snowWall snowArch alpineHouse snowLantern birch spruce0 spruce1 spruce2 berries drift snowRails pole liftMast gondola skiMark winterGrass',
+   'scanner firewall reticle city0 city1 city2 city3 express streetLamp tower concourse regionalJet railSpan approach horizonBow'
   ];
-  let turns={coasthouse:-.46,yacht:.59,palm:1.28,light:.12,maple0:.51,maple1:1.22,maple2:2.51,pagoda:.41,fir:.82,cabin:-.57,blimp:.57,spire0:.35,spire1:.6,spire2:.59,spire3:.36,friend:.45};
+  let turns={house:-.24,yacht:.598,palm0:1.28,palm1:.15,palm2:.41,beacon:.127,maple0:.51,maple1:1.22,maple2:2.51,temple:.41,alpineHouse:-.42,regionalJet:1.13,city0:.35,city1:.6,city2:.59,city3:.36,express:Math.PI*.5,concourse:1.14,streetLamp:.83,pier:.14,snowRails:1.2};
   for(let m=0;m<4;m++){
    for(let nm of groups[m].split(' '))bake(nm,nm,m,-1,0,0,turns[nm]||0);
    for(let type of ['block','swing','jump','duck'])bake(type+m,type+m,m);
@@ -96,5 +103,5 @@ run(async(p,snap)=>{
  });
  const file=path.resolve(__dirname,'../assets/atlas.json');fs.writeFileSync(file,JSON.stringify(atlas));
  console.log(fs.statSync(file).size+' bytes',Object.keys(atlas).length+' sprites',Object.entries(atlas).filter(([n,x])=>x[4].length<220).map(([n,x])=>[n,x[4].length]));
- for(let name of ['car000','car011','car002','coast','snowbank','palm','jump1','block0','lift','duck0','spire3'])console.log(name,atlas[name].slice(0,4));
-}).catch(e=>{console.error(e);process.exitCode=1})
+ for(let name of ['car000','car011','car002','portrait0','portrait1','portrait2','portrait3','temple','palm1','jump1','block0','gondola','duck0','city3'])console.log(name,atlas[name].slice(0,4));
+},{url}).catch(e=>{console.error(e);process.exitCode=1})

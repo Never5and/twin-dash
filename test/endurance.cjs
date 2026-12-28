@@ -1,10 +1,11 @@
 const api=require('./reload.cjs'),drive=require('./demo-driver.cjs'),hand=require('./hand-pilot.cjs');
 const assert=require('node:assert/strict');
 const COUNT=Number(process.argv[2]||20),GOAL=Number(process.argv[3]||5500);
+const difficulty=process.env.EASY?'easy':'fast';
 let faults=[],last=null,rows=0,all=new Map(),deals=0,wins=0,steps=0,meters=0,maxSpeed=0,unplayed=[],times=[],stat=[{},{},{},{}];
 for(let k=0;k<4;k++){
  for(let n=0;n<COUNT;n++){
-  const seed=309019+3914794*n,m=new Match({map:k,cars:[1,2],paints:[0,1],solo:true},seed,on);
+  const seed=309019+3914794*n,m=new Match({map:k,difficulty,cars:[1,2],paints:[0,1],solo:true},seed,on);
   const p=m.players[0],mem={},recent=[];
   let runs=0;
   function on(i,ev,e){
@@ -17,7 +18,7 @@ for(let k=0;k<4;k++){
    }
   }
   const fn=(i,cmd)=>m.action(i,cmd);
-  const opt={reaction:+(process.env.LAG||.246),spacing:+(process.env.SEP||.143),stay:!!(n%2),assist:!!(n%3),visit:(row,e)=>{
+  const opt={...(difficulty==='easy'?{delay:.38,rate:1.22,v:1420}:{}),reaction:+(process.env.LAG||.246),spacing:+(process.env.SEP||.143),stay:!!(n%2),assist:!!(n%3),visit:(row,e)=>{
     rows++;recent.push(row);if(recent.length>3)recent.shift();
     all.set(e.type,(all.get(e.type)||0)+1)
    }};
@@ -35,7 +36,7 @@ for(let k=0;k<4;k++){
   if(p.dead||p.z<GOAL)unplayed.push([k,n,p.z])
  }
 }
-console.log({COUNT,GOAL,rows,unique:all.size,meters:floor(meters),deals,wins,steps,firstBoss:[min(...times).toFixed(2),max(...times).toFixed(2)],peak:floor(maxSpeed*3.6),unplayed:unplayed.length,errors:faults.length,stat});
+console.log({difficulty,COUNT,GOAL,rows,unique:all.size,meters:floor(meters),deals,wins,steps,firstBoss:[min(...times).toFixed(2),max(...times).toFixed(2)],peak:floor(maxSpeed*3.6),unplayed:unplayed.length,errors:faults.length,stat});
 let samples=process.env.SAMPLE?faults.filter(e=>e.reason===process.env.SAMPLE):faults;
 console.log(JSON.stringify(samples.slice(0,3)));
 if(!process.env.EXPLORE){

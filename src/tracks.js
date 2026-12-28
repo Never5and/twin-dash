@@ -45,8 +45,8 @@ function lockOn(p,e){
  p.lock={id:e.id,lane,cells:e.type==='twin'?laneCells(safe,'.','X'):laneCells(lane,'X','.')};
 }
 class Course{
- constructor(seed,world){
-  this.world=world;this.rand=randomStream(seed>>>0);
+ constructor(seed,world,pace=PACES.fast){
+  this.pace=pace;this.world=world;this.rand=randomStream(seed>>>0);
   this.events=[];this.gems=[];this.z=0;this.section=0;this.seq=0;this.guide=0;this.last=null;
   this.bossNo=0;this.qNo=0;this.stageBag=[];this.opening=[];
   this.extend(455)
@@ -59,6 +59,12 @@ class Course{
   if(!this.opening.length)this.opening=pickOrder(r,list(10));
   if(!this.stageBag.length)this.stageBag=pickOrder(r,bank.runs);
   let pattern=this.stageBag.pop();
+  if(this.section===1&&this.pace.easy){
+   // A clear introduction to steering, then a single jump or duck.
+   const first=[0,choose([1,2])];
+   this.opening=this.opening.filter(k=>!first.includes(k));
+   return first
+  }
   if(this.section===1){
    const pool=[[0,1,3,4,5,8],[0,1,2,3,4,7],[0,1,2,3,4,5],[0,1,2,3,4,5]][this.world];
    block.push(choose(pool));
@@ -78,7 +84,7 @@ class Course{
   const pick=u(),dir=sign(),side=sign();
   const e={key,type,title,style,dir,from:pick,to:pick,cells:'...'};
   switch(style){
-   case 'block':e.cells=this.section>1&&r()<.64?laneCells(pick,'.','X'):laneCells(pick,'X','.');break;
+   case 'block':e.cells=this.pace.easy&&this.section===1?'.X.':this.section>1&&r()<.64?laneCells(pick,'.','X'):laneCells(pick,'X','.');break;
    case 'jump':case 'fissure':e.cells='UUU';break;
    case 'duck':e.cells='DDD';break;
    case 'swing':e.from=pick?0:sign();e.cells=laneCells(pick,'X','.');break;
@@ -133,12 +139,12 @@ class Course{
  sectionOfRoad(){
   const s=this.section++,r=this.rand,first=s===0;
   if(first)for(let j=0;j<3;j++)this.gems.push({z:9+j*5,x:0,y:.98});
-  const n=first?3:s<3?4:5+(s>6&&r()<.7?1:0);
+  const n=this.pace.easy?(first?2:s<6?3:4):(first?3:s<3?4:5+(s>6&&r()<.7?1:0));
   const group=this.group(n);
   for(let j=0;j<n;j++){
    const e=this.build(group[j]);
    if(e.style==='slalom'){
-    const count=2+Number(r()<.34&&s>1);
+    const count=2+Number(!this.pace.easy&&r()<.34&&s>1);
     let at=e.safe;
     for(let k=0;k<count;k++){
      const next=at?0:r()<.5?-1:1;

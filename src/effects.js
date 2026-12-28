@@ -59,14 +59,28 @@ function placeEffects(g,c,p,fx){
  }
  const m=c.map,t=c.time;
  if(m===1||m===2){
-  const n=m===1?52:135;
+  const n=options.gentle?14:m===1?58:167;
   for(let k=0;k<n;k++){
    const x=24*hash(4*k+137)-12+sin(t*1.62+k)*1.06;
    const y=11-((t*(.72+1.41*hash(k*76+379))+13*hash(k*269))%11);
    const z=(hash(k+4)*41+(41-(p.z%41)))%41-7;
    if(z< -4.9||abs(x)>c.aspect*(z+10)*.71+2)continue;
-   let d=(m===2?.022:.064)+.029*hash(76+k);
+   let d=(m===2?.024:.108)+.039*hash(76+k);
+   if(m===1&&!g.lite){
+    g.put('fallLeaf',x,y,z,cos(t+k),d,d*1.132,d,.631*sin(t+k),t*2.25+k,k%2?'#ed5712':'#ee8a22');
+    continue
+   }
    g.put('dust',x,y,z,m===2?0:cos(t+k),d,d*(m===2?1:1.96),d,.34*sin(t+k),t*2.56+k,m===2?'#ffffff':k%2?'#ff4621':'#ffbe32',.78);
+  }
+ }
+ if(m===3&&!options.gentle&&!g.lite){
+  for(let k=0;k<(g.tier>0?272:73);k++){
+   let z=(hash(k+23)*34+34-p.z%34)%34-6.73;
+   let x=29*hash(234*k+17)-14.5+.11*cos(k+t*.061);
+   if(abs(x)>(z+11)*c.aspect*.5+1.6)continue;
+   let y=10-(t*(14.6+5.1*hash(k+55))+10*hash(k+180))%10;
+   let length=.121+.136*hash(k+73);
+   g.put('dust',x,y,z,0,.012,length,1,.28,.073,'#c2deff',.168+.096*hash(k+1289))
   }
  }
  if(p.heat>.1&&!p.dead){

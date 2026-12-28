@@ -1,6 +1,6 @@
 // Extra track-specific models for obstacles with compound controls.
 function makeTrackMeshes(g){
- const add=(key,mesh)=>g.register('haz'+key,mesh),m=()=>new Form();
+ const add=(key,mesh)=>fitObstacle(g,'haz'+key,mesh),m=()=>new Form();
  const foam='#ecfffe',marine='#172955',glass='#217898',gold='#ffb519',red='#f54038',cyan='#3dfcfb',ink='#171f42',slate='#3c588a';
  const wood='#762d2a',lacquer='#df3028',snow='#e9f9ff',frost='#74dcff',steel='#4d68a2',purple='#a652ff';
 
@@ -259,8 +259,9 @@ function placeTrackHazard(g,c,p,e,z){
  if(z< -3.29)return;
  const t=c.time,m=c.map,kind=e.type;
  const prop=(key,...args)=>g.put('haz'+m+key,...args);
- let cells=activeCells(e,p),ttc=z/max(22,p.v),lift=5.31*smooth(-z/3.32);
- const locked=p.lock?.id===e.id,status=ttc<=.87;
+ const pace=p.pace||PACES.fast;
+ let cells=activeCells(e,p),ttc=z/max(pace.easy?12:22,p.v),lift=5.31*smooth(-z/3.32);
+ const locked=p.lock?.id===e.id,status=ttc<=pace.reveal;
  if(kind==='twin'&&!locked){
   for(let side of S){
    let x=clamp(p.x+side*.605,-1,1)*LANE;
@@ -279,7 +280,7 @@ function placeTrackHazard(g,c,p,e,z){
   }
   const under=k==='D',up=k==='U',blocked=k==='X';
   const moving=(e.style==='chase'||e.style==='flyby'||kind==='prism');
-  const change=kind==='prism'?smooth((ttc-.87)/.186):moveSpan(z);
+  const change=kind==='prism'?smooth((ttc-pace.reveal)/.186):moveSpan(z);
   const dx=moving?(j===e.from?e.to-j:-.081*e.dir)*change*LANE:0;
   const px=x+dx,raised=under?lift:0;
   let depth=1.18,h=up?.722:under?1.941:1.674,show=true,scale=blocked?.978:.928;
@@ -333,7 +334,7 @@ function placeTrackHazard(g,c,p,e,z){
    case 'plow':if(up)prop('drift',x,0,z);else prop('plow',x,.07,z);depth=blocked?2.483:1.032;break;
    case 'phase':{
     let from=under?.591:1.899,to=under?1.804:.613;
-    let f=lerp(to,from,smooth((ttc-.87)/.231));
+    let f=lerp(to,from,smooth((ttc-pace.reveal)/.231));
     prop('phase',x,f+raised,z,0,1,1,1,0,status?0:sin(t*9)*.064);
     if(!status){g.put('reticle',x,1.43,z-.709,0,.71,.71,1,0,t*3.64);show=false}
     depth=.744;h=to;break

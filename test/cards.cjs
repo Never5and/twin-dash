@@ -12,13 +12,13 @@ run(async (p,snap)=>{
   [[5.542,6.998,20.41,22.801],[5.918,19.71,19.924,22.128],[6.047,15.036,24.518,43.65],[7.212,14.084,22.08,23.258]],
   [[27.138,31.434,32.467,34.825],[25.516,27.012,31.602,31.943],[31.655,36.867,38.779,39.461],[28.142,32.85,34.95,36.794]]
  ];
- const pick=[[2,0,3,2],[1,1,2,0]];
+ const pick=[[0,1,0,2],[0,1,2,3]];
  for(const solo of [false,true]){
   await p.setViewportSize(solo?{width:1440,height:810}:{width:2240,height:630});
   const index=Number(solo);
   for(let m=0;m<4;m++)for(let j of all?[0,1,2,3]:[pick[index][m]]){
    const stats=await p.evaluate(({m,solo,cars,seed,at})=>{
-    DEV.home();DEV.config({solo});DEV.start(m,...cars,seed);
+    DEV.home();DEV.config({solo,difficulty:'fast'});DEV.start(m,...cars,seed);
     let mem=[{},{}];
     const act=(i,cmd)=>DEV.race.action(i,cmd);
     function advance(){

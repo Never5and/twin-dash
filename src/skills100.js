@@ -3,10 +3,11 @@
 const DIG=n=>list(n).map(i=>i+1);
 const ARCS=[0,PI*.5,PI,-PI*.5];
 const inkCodes=['◆','●','▲','■','★','＋'];
+// Keep the six-symbol pool, but every selection panel has exactly four touch targets.
 function markCode(g,n=4){
- let icons=g.sh(inkCodes).slice(0,n),v=g.grid(n,icons);
- const order=g.ids(n).slice(0,min(4,n));
- return g.taps('照上方图形顺序点',v,order,{ribbon:order.map(i=>icons[i]),budget:1.37+.395*order.length})
+ const icons=g.sh(inkCodes).slice(0,4),v=g.grid(4,icons);
+ const order=g.ids(4).slice(0,n);
+ return g.taps('从左到右，按上方顺序点图形',v,order,{r:78,ribbon:order.map(i=>icons[i]),budget:1.37+.395*order.length})
 }
 function sealPath(g,arr,h='按线从「起」划到「终」',budget=2.68){return g.trace(h,g.shape(arr),budget)}
 function ringPattern(g,n,w=385,h=167){
@@ -55,16 +56,16 @@ const SKILLS=[
 ['奇数截击','只点奇数，按从小到大排列',g=>{
  const n=g.take([6,8]);return g.taps('从小到大点所有奇数',g.grid(n,DIG(n)),list(n).filter(i=>i%2===0),{budget:2.91})
 }],
-['目标清场','找出相同图形，顺序不限',g=>{
- let shape=g.take(inkCodes),others=inkCodes.filter(x=>x!==shape),n=g.int(3,5);
- return g.taps('点掉所有「'+shape+'」',g.grid(8,arrayOf(8,i=>i<n?shape:g.take(others))),list(n),{any:true,budget:2.68})
+['目标清场','从四枚图形中找出全部目标，顺序不限',g=>{
+ let shape=g.take(inkCodes),others=inkCodes.filter(x=>x!==shape),n=g.int(2,3);
+ return g.taps('找出上方的全部目标',g.grid(4,arrayOf(4,i=>i<n?shape:g.take(others))),list(n),{r:78,wanted:shape,any:true,budget:2.68})
 }],
 ['跳闪追灯','追着忽明忽暗的能量点接力',g=>g.flash(g.int(5,6))],
 ['装甲拆层','按各点的数字次数敲碎多层装甲',g=>{
  let ns=g.sh([1,2,g.int(2,4),1]),a=list(4).flatMap(j=>arrayOf(ns[j],()=>j));
  return g.taps('每点一次减 1，全部归零',g.grid(4,ns),a,{any:true,countdown:true,budget:1.38+.267*a.length})
 }],
-['图形电码','根据出现的图形序列找对应键',g=>markCode(g,g.int(4,6))],
+['图形电码','对照上方顺序，依次点亮四枚图形',g=>markCode(g)],
 ['左右击鼓','从发光的一侧起，双鼓交替敲击',g=>{
  const a=g.int(0,1),n=g.int(6,9);
  return g.taps('从黄点起，左右交替敲 '+n+' 次',[g.dot(-279,460,'左',78,88),g.dot(279,516,'右',78,88)],arrayOf(n,j=>(j+a)%2),{lit:true,r:92,budget:1.14+n*.235})
@@ -79,7 +80,7 @@ const SKILLS=[
 }],
 ['卫星连击','追击绕椭圆轨道运行的目标',g=>movingTarget(g,'orbit',g.int(3,4),g.f(255,432),g.f(102,168))],
 ['换轨追逐','轨道上只有一颗亮星，每次命中都会换星',g=>{
- let n=g.int(4,5),speed=g.sign()*g.f(.65,.96),a=g.f(0,6.2);
+ let n=4,speed=g.sign()*g.f(.65,.96),a=g.f(0,6.2);
  let spots=arrayOf(n,i=>pointMotion(pt(0,490),'orbit',410,183,speed,a+i*TAU/n));
  return g.taps('每次只点轨道上的黄星',spots,g.ids(n),{lit:true,budget:1.45+n*.485,r:63})
 }],
@@ -87,8 +88,10 @@ const SKILLS=[
  let n=g.int(4,6),ps=g.grid(6).slice(0,n),speed=g.f(1.3,2.68),a=g.f(0,TAU);
  return g.taps('按 1 到 '+n+' 点移动编号',ps.map((p,i)=>pointMotion({...p,l:String(i+1)},'drift',94,43,speed,a)),list(n),{budget:1.4+n*.445})
 }],
-['真假流星','在三个移动图案里追击唯一的星星',g=>{
- let ps=g.sh([-349,0,349]).map((x,i)=>pointMotion(pt(x,487,['★','◆','▲'][i]),'bob',g.f(31,87),g.f(95,169),g.f(1.58,2.85),g.f(0,TAU)));
+['真假流星','在四个移动图案里追击唯一的星星',g=>{
+ // 308 units between centres minus two 72-unit swings leaves at least
+ // 34 units between button faces, including at opposite motion extrema.
+ let ps=g.sh([-462,-154,154,462]).map((x,i)=>pointMotion(pt(x,487,['★','◆','▲',g.take(['■','＋','●'])][i]),'bob',g.f(31,72),g.f(95,169),g.f(1.58,2.85),g.f(0,TAU)));
  return g.taps('只追着 ★ 点 4 次',ps,[0,0,0,0],{budget:2.73,quota:true})
 }],
 ['双轨轮转','上下两条弹跳轨道交替点亮',g=>{
@@ -97,8 +100,8 @@ const SKILLS=[
 }],
 ['蛇形巡游','追着蛇形运动目标完成连击',g=>movingTarget(g,'eight',g.int(4,5),g.f(260,400),g.f(110,161))],
 ['空中扫雷','在漂动阵列中依次清除所有带加号的目标',g=>{
- let n=g.int(2,4),ps=g.grid(6).map((p,i)=>pointMotion({...p,l:i<n?'＋':'×'},'bob',65,31,g.f(1,3),g.f(0,6)));
- return g.taps('点完所有 ＋，避开 ×',ps,list(n),{any:true,budget:2.735})
+ let n=g.int(2,3),ps=g.grid(4).map((p,i)=>pointMotion({...p,l:i<n?'＋':'×'},'bob',65,31,g.f(1,3),g.f(0,6)));
+ return g.taps('点完所有 ＋，避开 ×',ps,list(n),{r:74,any:true,budget:2.735})
 }],
 ['弹跳倍击','按剩余层数反复击破三个跳动的圆点',g=>{
  const ns=g.sh([1,2,g.int(2,3)]),ps=ns.map((count,j)=>pointMotion(g.dot((j-1)*349,492,count,53,22),'drift',42,161,g.f(1.5,2.6),g.f(0,6)));
@@ -286,14 +289,14 @@ const SKILLS=[
  const n=g.int(3,4);return g.taps('翻面后从 '+n+' 倒着点',ringPattern(g,n,368,161),list(n).reverse(),{preview:1.318,conceal:true,budget:4.09})
 }],
 ['暗星定位','记住星星所在的卡片，翻面后全部找出',g=>{
- const n=g.int(2,3);return g.taps('翻面后找出所有星星',g.grid(6,arrayOf(6,i=>i<n?'★':'·')),list(n),{preview:g.f(1,1.327),conceal:true,any:true,budget:3.679})
+ const n=g.int(2,3);return g.taps('翻面后找出所有星星',g.grid(4,arrayOf(4,i=>i<n?'★':'·')),list(n),{r:78,preview:g.f(1,1.327),conceal:true,any:true,budget:3.679})
 }],
-['孪生配对','找出成对的符号连续点，依次消完三对',g=>{
- const marks=g.sh(inkCodes).slice(0,3);
- return g.taps('两个相同图形连点，消完三对',g.grid(6,marks.flatMap(x=>[x,x])),list(6),{pairs:true,budget:3.961})
+['孪生配对','把四枚图形两两配对，依次消完两对',g=>{
+ const marks=g.sh(inkCodes).slice(0,2);
+ return g.taps('连点相同图形，消完两对',g.grid(4,marks.flatMap(x=>[x,x])),list(4),{r:78,pairs:true,budget:3.961})
 }],
 ['异类排除','在连续两组图形里找出唯一不同的一枚',g=>{
- return list(2).map(()=>{let [a,b]=g.sh(inkCodes);return g.taps('点唯一不同的图形',g.grid(8,[b,...arrayOf(7,()=>a)]),[0],{budget:1.56})})
+ return list(2).map(()=>{let [a,b]=g.sh(inkCodes);return g.taps('点唯一不同的图形',g.grid(4,[b,a,a,a]),[0],{r:78,budget:1.56})})
 }],
 ['补全密码','从屏幕上的数字中点出缺失的两项',g=>{
  const chosen=g.sh(DIG(6)).slice(0,4).sort((a,b)=>a-b);
@@ -312,12 +315,12 @@ const SKILLS=[
  return g.taps('口令消失后，按记忆顺序点',g.grid(6,DIG(6)),order,{ribbon:order.map(i=>i+1),preview:1.289,hideRibbon:true,budget:4.292})
 }],
 ['反相星图','记住空白格，遮盖后避开所有原来的叉',g=>{
- const n=g.int(2,4);
- return g.taps('翻面后点原先的空格',g.grid(6,arrayOf(6,i=>i<n?'':'×')),list(n),{conceal:true,preview:1.188,any:true,budget:3.945})
+ const n=g.int(1,3);
+ return g.taps('翻面后点原先的空格',g.grid(4,arrayOf(4,i=>i<n?'':'×')),list(n),{r:78,conceal:true,preview:1.188,any:true,budget:3.945})
 }],
-['翻牌双生','预览三对卡片，盖住后在记忆中两两匹配',g=>{
- const marks=g.sh(inkCodes).slice(0,3);
- return g.taps('盖住后，成对点相同图形',g.grid(6,marks.flatMap(x=>[x,x])),list(6),{pairs:true,conceal:true,preview:1.844,budget:5.531})
+['翻牌双生','预览两对卡片，盖住后在记忆中两两匹配',g=>{
+ const marks=g.sh(inkCodes).slice(0,2);
+ return g.taps('盖住后，成对点相同图形',g.grid(4,marks.flatMap(x=>[x,x])),list(4),{r:78,pairs:true,conceal:true,preview:1.844,budget:5.531})
 }],
 // 91–100. Purpose-built chains with finger-up boundaries between phases.
 ['引爆连斩','先疾点两枚引信再沿随机折线划开',g=>[

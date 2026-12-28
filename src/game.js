@@ -6,7 +6,7 @@ let devices=['touch','touch'],angle=[0,0],inertia=[0,0],holds=new Map(),keys=new
 let probesFrom='settings',runSeed=0,freeze=false;
 const padKeys={KeyA:[0,'left'],KeyD:[0,'right'],KeyW:[0,'up'],KeyS:[0,'down'],ArrowLeft:[1,'left'],ArrowRight:[1,'right'],ArrowUp:[1,'up'],ArrowDown:[1,'down']};
 if(link)for(const key of Object.values(padKeys))key[0]=link.i;
-function fullView(){return !!link||options.solo||!!match?.solo}
+function fullView(){return panel==='gallery'||!!link||options.solo||!!match?.solo}
 function wideScreen(){return innerWidth>=innerHeight*2.7}
 function soloSeat(){return options.solo&&wideScreen()?options.seat:0}
 function updateSeat(){
@@ -30,7 +30,7 @@ function setDevice(type,player){
  }
 }
 function fail(msg){
- $('loading').hidden=false;$('loadbar').hidden=true;set($('loadtext'),msg);
+ $('loading').hidden=false;$('loadbar').hidden=true;$('progressValue').hidden=true;set($('loadtext'),msg);
 }
 function viewport(){
  updateSeat();
@@ -41,7 +41,7 @@ function viewport(){
  let hat=min(ratio,4608/w,sqrt(6200000/(w*h)));
  if(ui.world.width!==bw||ui.world.height!==bh){ui.world.width=bw;ui.world.height=bh}
  ui.hud.width=max(2,Math.round(w*hat/2)*2);ui.hud.height=max(1,Math.round(h*hat));
- if(gfx)gfx.tier=qual===1||qual===0&&autoScale<.69?0:qual===2?2:1;
+ if(gfx)gfx.tier=qual===1||qual===0&&autoScale<.798?0:qual===2?2:1;
  dirty=true;
 }
 function tune(dt){
@@ -50,9 +50,9 @@ function tune(dt){
  if(fpTime<1.34)return;
  renderFps=fpSamples/fpTime;
  if(options.quality===0){
-  lowFrames=renderFps<42?lowFrames+1:0;
+  lowFrames=renderFps<42?lowFrames+(renderFps<30?2:1):0;
   headroom=renderFps>57?headroom+1:0;
-  if(lowFrames>=2&&autoScale>.57){autoScale=max(.56,autoScale-.13);viewport();lowFrames=0}
+  if(lowFrames>=2&&autoScale>.57){autoScale=max(.56,autoScale-(renderFps<28?.258:.13));viewport();lowFrames=0}
   if(headroom>=7&&autoScale<1){autoScale=min(1,autoScale+.074);viewport();headroom=0}
  }
  fpTime=fpSamples=0;
@@ -80,7 +80,7 @@ function startRace(same=false,seed=null,synced=false,practice=!!match?.practice,
  effects=[new Effects(0),new Effects(1)];
  runSeed=seed===null?(crypto.getRandomValues(new Uint32Array(1))[0]):seed>>>0;
  const Race=link?LinkedRace:Match;
- match=new Race({map:options.map,cars:[...options.cars],paints:[...options.paints],drill:link?-1:drill,solo:!link&&options.solo,practice:!link&&practice},runSeed,onEvent);
+ match=new Race({map:options.map,difficulty:options.difficulty,cars:[...options.cars],paints:[...options.paints],drill:link?-1:drill,solo:!link&&options.solo,practice:!link&&practice},runSeed,onEvent);
  match.restoreDuo=restoreDuo;
  simTime=0;
  if(match.practice){pre=0;modeSwitch('run');stepWorld(STEP)}
@@ -91,16 +91,17 @@ function startRace(same=false,seed=null,synced=false,practice=!!match?.practice,
 function finishRound(){
  if(mode==='result')return;
  dropInputs();
+ const stats=records();
  if(match.practice){
-  const p=match.players[0],k=bestIndex(),best=options.bossPB[k];
+  const p=match.players[0],k=bestIndex(),best=stats.bossPB[k];
   match.newBest=!!p.bossWins&&(!best||p.lastDuel<best);
-  if(match.newBest)options.bossPB[k]=p.lastDuel;
+  if(match.newBest)stats.bossPB[k]=p.lastDuel;
  }else{
- if(match.solo)options.soloGames++;
- else {options.games++;if(match.winner>=0)options.wins[match.winner]++}
+ if(match.solo)stats.soloGames++;
+ else {stats.games++;if(match.winner>=0)stats.wins[match.winner]++}
  let high=max(...match.players.map(p=>floor(p.z)));
  match.newBest=high>record();
- if(match.newBest)(match.solo?options.soloBest:options.best)[bestIndex()]=high;
+ if(match.newBest)(match.solo?stats.soloBest:stats.best)[bestIndex()]=high;
  }
  resultTime=performance.now();save();modeSwitch('result');openPanel('result');sound.play('finish');
 }
@@ -108,8 +109,8 @@ function onEvent(i,ev,data){
  if(ev==='finish'){finishRound();return}
  const p=match.players[i];effects[i].event(p,ev,data);
  let rate=ev==='tick'?.9+.06*data:ev==='gem'?.89+.043*(p.gems%6):1;
- if(ev==='knockout')options.defeated[match.world]++;
- if(ev==='learned'){options.mastered[data]++;save()}
+ if(ev==='knockout')records().defeated[match.world]++;
+ if(ev==='learned'){records().mastered[data]++;save()}
  sound.play(ev,match.solo?-1:i,rate);
 }
 function pauseGame(synced=false){
@@ -153,6 +154,7 @@ function draw(){
  if(!gfx||!ready)return;
  dirty=false;const fraction=fullView()?1:.5,W=ui.hud.width*fraction,H=ui.hud.height,a=ui.world.width*fraction/ui.world.height;
  ctx.clearRect(0,0,2*W,H);
+ if(panel==='gallery'){drawExhibit(gfx,a);return}
  for(let i=0;i<2;i++){
   if(fullView()&&(link?.i??0)!==i)continue;
   if(mode==='home'){
@@ -179,7 +181,7 @@ function frame(now){
  if(delta>.95&&mode==='run')pauseGame();
  tune(delta);
  const dt=min(delta,.12);stepWorld(dt);
- const animating=mode==='run'||mode==='count'||(mode==='home'&&!gfx.lite&&(!options.gentle||inertia[0]||inertia[1])&&!panel&&now-stamp>=32);
+ const animating=panel==='gallery'?galleryAnimating()&&now-stamp>=30:mode==='run'||mode==='count'||(mode==='home'&&!gfx.lite&&(!options.gentle||inertia[0]||inertia[1])&&!panel&&now-stamp>=32);
  if(dirty||animating){draw();stamp=now}
  requestAnimationFrame(frame)
 }
@@ -219,6 +221,7 @@ function doButton(cmd,val){
  if(!ready||!cmd||panel==='result'&&performance.now()-resultTime<180)return;
  if(link){
   if((cmd==='guide'||cmd==='settings'||cmd==='touchTest'||cmd==='skills')&&link.data?.ready[link.i])link.command('cancel');
+  if(link.i===1&&cmd==='difficulty'){toast('本局难度由 P1 选择。');return}
   if(link.i===1&&cmd==='map'){toast('P1 选择赛道。');return}
   if(cmd==='toggle'&&val==='assist'&&(mode!=='home'||link.i===1)){toast('由 P1 在选车页设置单指辅助。');return}
  }
@@ -227,6 +230,16 @@ function doButton(cmd,val){
   case 'players':if(mode==='home'&&!panel&&!link&&options.solo!==(i===1)){
    dropInputs();options.solo=i===1;angle=[0,0];inertia=[0,0];reflectConfig('solo');sound.play('map')
   }break;
+  case 'difficulty':if(mode==='home'&&!panel&&(val==='easy'||val==='fast')){
+   const pace=paceFor(val);
+   if(options.difficulty!==val){
+    options.difficulty=val;reflectConfig('difficulty');link?.wake();sound.play('map')
+   }
+   toast(pace.name+' · '+pace.health+' 格耐久 · '+(pace.easy?'BOSS 五招命中三招':'BOSS 五招全中'),1.85);
+  }break;
+  case 'gallery':if(!link&&mode==='home'&&!panel){openExhibit(options.map);sound.play('ui')}break;
+  case 'modelMap':case 'demo':case 'modelZoom':case 'modelReset':case 'modelClean':
+   if(panel==='gallery')exhibitAction(cmd,i);break;
   case 'practice':if(mode==='home'&&!link&&options.solo)startRace(false,null,false,true,-1);break;
   case 'skills':
    skillsFrom=['bossGuide','guide'].includes(panel)?panel:'';
@@ -302,6 +315,8 @@ function pointerDown(e){
  if(panel==='touchTest'){
   if(!el?.dataset.probe)return;
   testTouches.set(id,el.dataset.probe);updateProbe();item={type:'probe'};
+ }else if(panel==='gallery'){
+  item={type:'model',x:e.clientX,y:e.clientY};
  }else if(panel)return;
  else if(mode==='home'){
   if(el?.dataset.rotate===undefined)return;
@@ -335,7 +350,8 @@ function pointerDown(e){
 }
 function pointerMove(e){
  const h=holds.get('pt'+e.pointerId);if(!h)return;
- if(h.type==='challenge'&&mode==='run'){
+ if(h.type==='model'&&panel==='gallery')moveExhibit(h,e);
+ else if(h.type==='challenge'&&mode==='run'){
   if(contestFor(match.players[h.i])?.trial===h.trial&&h.step===h.trial.step)aimGesture(e,h.i,'move');
  }else if(h.type==='rotate'&&mode==='home'){
   const dx=e.clientX-h.prev,v=dx*8.61/innerWidth;
@@ -376,6 +392,7 @@ function keyDown(e){
  if(key==='KeyM'){toggleSound();if(panel==='settings')openPanel(panel);return}
  if(key==='KeyF')return fullscreen();
  if(panel){
+  if(panel==='gallery')return keyExhibit(key);
   if(panel==='pause'&&['Space','Enter','KeyP'].includes(key))resumeGame();
   else if(panel==='result'&&['Enter','Space'].includes(key)){if(performance.now()-resultTime>=180)startRace()}
   else if(key==='Enter')goBack();return;
@@ -397,6 +414,7 @@ function keyDown(e){
 function listen(){
  const main=ui.main;
  main.addEventListener('pointerdown',pointerDown);
+ main.addEventListener('wheel',wheelExhibit,{passive:false});
  window.addEventListener('pointermove',pointerMove);
  for(let k of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(k,pointerEnd);
  main.addEventListener('contextmenu',e=>e.preventDefault());
@@ -443,17 +461,29 @@ function monitorGPU(canvas,sky){
   catch(e){fail('请重新打开游戏。')}
  });
 }
+async function loadingProgress(value,prompt){
+ const bar=$('loadbar');
+ $('progressValue').hidden=false;set($('progressValue'),Math.round(value*100)+'%');
+ bar.hidden=false;bar.style.setProperty('--fill',Math.round(value*100)+'%');
+ set($('loadtext'),prompt+'…');
+ await new Promise(done=>setTimeout(done,11))
+}
 async function buildGraphics(sky,lite=false,reuse=false){
  if(!lite){
   try{
-   const cars=await carsFrom(DATA.fleet);
-   gfx=new Graphics(ui.world,cars,sky);
+   await loadingProgress(.068,'正在准备车身、岩壁和道路材质');
+   const pending=new Graphics(ui.world);
+   stampLoad('startKit');
+   const [cars,textures]=await Promise.all([carsFrom(DATA.fleet),opticalKit()]);stampLoad('decoded');
+   await pending.complete(cars,sky,textures,loadingProgress);
+   gfx=pending;
    if(!reuse)monitorGPU(ui.world,sky);
-  }catch(e){lite=true}
+  }catch(e){console.warn('WebGL renderer unavailable', e.stack||e);lite=true}
  }
  if(lite){
   let canvas=ui.world.cloneNode(false);ui.world.replaceWith(canvas);ui.world=canvas;
-  gfx=await LiteGraphics.create(canvas,sky);
+  await loadingProgress(.45,'正在准备兼容画面');gfx=await LiteGraphics.create(canvas,sky);
+  await loadingProgress(.98,'即将出发');
   for(let area of document.querySelectorAll('[data-rotate]'))area.setAttribute('aria-label','左右滑动换车');
  }
  ui.main.classList.toggle('lightweight',!!gfx.lite);viewport();

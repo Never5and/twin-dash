@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#081525">
+<title>双线飞驰 · 触屏图鉴</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+ <h1><svg viewBox="0 0 54 38" aria-hidden="true"><path d="M20 2H34L14 36H0Z" fill="#39f1ea"/><path d="M38 2H52L32 36H18Z" fill="#ffdd35"/><path d="M16 2L13 7H2L5 2ZM10 12L7 17H1L4 12Z" fill="#fff"/></svg><span>双线<i>飞驰</i></span><small>触屏图鉴</small></h1>
+ <nav aria-label="图鉴分类">
+  <button id="skills" aria-pressed="true">动作演示 <b>100</b></button>
+  <button id="hazards" aria-pressed="false">赛道障碍 <b>40</b></button>
+ </nav>
+ <a href="TwinDash.html" id="start">打开游戏<svg viewBox="0 0 24 24"><path d="M5 12H19M13 6L19 12L13 18"/></svg></a>
+</header>
+<main>
+ <section class="stage">
+  <div class="title">
+   <div><div class="eyebrow"><span id="number">008</span><b id="section">点阵突袭</b></div><h2 id="name"></h2></div>
+   <div class="switch">
+    <button id="before" title="上一项" aria-label="上一项"><svg viewBox="0 0 24 24"><path d="M15 6L9 12L15 18"/></svg></button>
+    <button id="after" title="下一项" aria-label="下一项"><svg viewBox="0 0 24 24"><path d="M9 6L15 12L9 18"/></svg></button>
+   </div>
+  </div>
+  <div class="display">
+   <div id="screen">
+    <img id="backdrop" alt="" draggable="false">
+    <canvas width="1440" height="810" id="monitor" aria-label="触屏操作示范"></canvas>
+    <img id="road" hidden alt="" draggable="false">
+   </div>
+   <div id="playback">
+    <button id="play" title="暂停" aria-label="暂停"><svg viewBox="0 0 24 24"><path id="pausePath" d="M8 5V19M16 5V19" stroke-width="4"/><path id="playPath" d="M7 4L20 12L7 20Z" fill="currentColor" stroke="none"/></svg></button>
+    <button id="restart" title="从头播放" aria-label="从头播放"><svg viewBox="0 0 24 24"><path d="M4 5V11H10M4 11A8 8 0 1 1 5 16"/></svg></button>
+    <input type="range" min="0" max="1" value="0" id="seek" aria-label="演示进度">
+    <button id="rate" title="切换播放速度">0.5×</button>
+    <button id="reroll"><svg viewBox="0 0 24 24"><path d="M3 6H5C11 6 12 18 18 18H21M3 18H5C7 18 8 16 9 15M14 9Q16 6 18 6H21M18 3L21 6L18 9M18 15L21 18L18 21"/></svg>换一题</button>
+   </div>
+   <div id="traffic" hidden><b><i>×</i> 左右换道</b><b><i>↑</i> 上滑跳跃</b><b><i>↓</i> 下滑俯身</b></div>
+  </div>
+  <div class="annotation">
+   <p id="tip"></p><p id="variable"></p>
+   <div id="gesture"><div><span><i></i>第一指</span><span id="second"><i></i>第二指</span></div>
+    <div id="demoControls">
+     <button id="assist" aria-pressed="false">单指辅助<span></span></button>
+     <button id="demoDifficulty" aria-pressed="true" title="切换演示难度"><b>简单</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8H20L16 4M21 16H4L8 20"/></svg></button>
+    </div>
+   </div>
+  </div>
+ </section>
+ <section class="browse" aria-label="查找动作和障碍">
+  <div class="tools">
+    <label><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.8"/><path d="M15 15L21 21"/></svg><input type="search" placeholder="按编号、名称或操作查找" aria-label="搜索" id="query" autocomplete="off"></label>
+    <button id="clear" hidden>清除</button>
+  </div>
+  <div id="categories" aria-label="类别"></div>
+  <div id="items"></div>
+ </section>
+</main>
+<footer><span>双线飞驰　/　触屏图鉴</span><span>演示不计成绩，仅限安全驻车后游玩</span></footer>
+<script>
+const GUIDE=/*MEDIA*/;
+(()=>{
+/*PLAYER*/
+})();
+</script>
+</body>
+</html>

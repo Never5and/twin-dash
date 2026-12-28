@@ -1,7 +1,7 @@
 // The second stretch introduces a location-specific obstacle. Warnings and
 // physics use the same per-lane masks, including each player's own seeker lock.
 function makeSignatures(g){
- const add=(name,mesh,opt)=>g.register(name,mesh,opt);
+ const add=(name,mesh,opt)=>fitObstacle(g,name,mesh,opt);
  const foam='#effffc',gold='#ffc04a',bark='#8f2c25',iron='#242345';
  let breaker=new Form();
  const profile=[[0,-1.63],[.187,-1.339],[.48,-.886],[.93,-.349],[1.299,-.139],[1.51,-.265],[1.57,-.454],[1.729,-.209],[1.545,.28],[.98,.935],[0,1.388]];

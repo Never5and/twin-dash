@@ -11,9 +11,11 @@ host(async url=>{
   const pages=[a,b],pair=fn=>Promise.all(pages.map(fn));
   await b.goto(url+'p2#lite');
   const until=async(fn,t=25500)=>pair(page=>page.waitForFunction(fn,null,{timeout:t}));
-  await until(()=>window.DEV&&DEV.link?.data?.online.every(Boolean));
+  await until(()=>window.DEV&&DEV.link?.data?.online.every(Boolean),45000);
   const inputs=await pair(page=>touch(page));
   assert.deepEqual(await pair(page=>page.evaluate(()=>!!DEV.gl.lite)),[false,true]);
+  const fast=!!process.env.FAST;
+  if(fast){await inputs[0].tap(btn('difficulty','fast'));await until(()=>DEV.state.options.difficulty==='fast')}
   await inputs[0].tap(btn('map',2));await until(()=>DEV.state.options.map===2);
   await pair((page)=>page.addScriptTag({content:'window.playTap='+pilot.toString()+';window.steer='+drive.toString()}));
   await pair((page,i)=>inputs[i].tap(btn('start')));
@@ -46,8 +48,8 @@ host(async url=>{
   assert.deepEqual(info[0],info[1]);assert.equal(new Set(info[0].slice(2)).size,7);
   console.log('Expected',info[0].slice(2));
   try{
-   await until(()=>DEV.race.players[DEV.link.i].success===2,34000);
-   await until(()=>DEV.link.data.scores.every(p=>p.bossWins===1&&p.bossHits===5&&p.bossTrials===5),34000);
+   await until(()=>DEV.race.players[DEV.link.i].success===2,52000);
+   await until(()=>DEV.link.data.scores.every(p=>p.bossWins===1&&p.bossHits===5&&p.bossTrials===5),60000);
    await until(()=>!DEV.race.players[DEV.link.i].boss&&DEV.race.players[DEV.link.i].z>600);
    await inputs[0].tap(btn('pause',0));await until(()=>DEV.link.data.phase==='pause');
    await a.waitForTimeout(685);
@@ -56,7 +58,7 @@ host(async url=>{
    console.log('Cleared',final,'Touches',hands);
    assert.deepEqual(final[0],final[1]);assert.deepEqual(errors,[]);
    assert.deepEqual(hands[0].slice(0,7),info[0].slice(2));assert.deepEqual(hands[1].slice(0,7),info[0].slice(2));
-   assert(final[0].every(v=>v[3]===1&&v[1]===3&&v[4]>=2));
+   assert(final[0].every(v=>v[3]===1&&v[1]===(fast?3:5)&&v[4]>=2));
   }catch(e){console.log('Diagnostics',errors,await pair(page=>page.evaluate(()=>[DEV.state.mode,DEV.link.data.scores,window.tries])));throw e}
  },{url:url+'p1',browser:options})
 }).catch(e=>{console.error(e);process.exitCode=1})

@@ -18,9 +18,9 @@ module.exports=function drive(m,p,mem,send,pilot,api,opts={}){
   opts.visit?.(mem.trial,e,p)
  }
  const dt=(e.z-p.roadZ)*p.space/p.v;
- if(mem.done||dt>1.37)return;
+ if(mem.done||dt>(p.pace?.easy?1.97:1.37))return;
  const locked=e.tracks&&p.lock?.id===e.id;
- if(e.tracks&&!locked||['phase','prism'].includes(e.style)&&dt>.88)return;
+ if(e.tracks&&!locked||['phase','prism'].includes(e.style)&&dt>(p.pace?.easy?1.31:.88))return;
  const cells=e.tracks?p.lock.cells:e.cells;
  if(mem.target===null){
   let target=api.bestWay(cells,p.lane);

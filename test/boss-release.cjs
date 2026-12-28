@@ -66,7 +66,7 @@ run(async(p,snap)=>{
   if(!n){
     await tap(btn('pause',0));await mode('pause');await p.waitForTimeout(392);await tap(btn('resume'));await mode('run')
   }
-  await p.waitForSelector('#app[data-state=result]',{timeout:39800});await p.waitForTimeout(358);
+  await p.waitForSelector('#app[data-state=result]',{timeout:74000});await p.waitForTimeout(358);
   let ids=await p.locator('.movesList button').evaluateAll(els=>els.map(el=>+el.dataset.v));
   assert.equal(ids.length,5);assert.equal(new Set(ids.map(n=>Math.floor(n/10))).size,5);
   assert.equal(await p.locator('.movesList .moveMiss').count(),5);cards.push(ids);
