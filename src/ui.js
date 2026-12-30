@@ -1,9 +1,9 @@
 const $=id=>document.getElementById(id),set=(el,str)=>{let x=''+str;if(el.textContent!==x)el.textContent=x};
 const ui={main:$('app'),world:$('world'),hud:$('hud'),home:$('home'),play:$('play'),modal:$('modal'),toast:$('toast')};
 const fonts='Arial, "Noto Sans SC", "Microsoft YaHei UI", "PingFang SC", sans-serif';
-const link=typeof createLink==='function'?createLink():null;
+let link=typeof createLink==='function'?createLink():null;
 let skillsPage=0,skillsFrom='',trackHelp=0;
-const storageKey='twindash.duet.3'+(link?'.screen'+link.i:'');
+let storageKey='twindash.duet.3'+(link?'.screen'+link.i:'');
 function readOptions(){
  let raw;
  try{
