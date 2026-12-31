@@ -300,7 +300,19 @@ function parkDrive(slot){
 }
 CarArcade.use({
  room:'dash',ready:()=>ready,home:()=>mode==='home'&&!panel,paused:()=>panel==='pause'||panel==='result',
- place:(a,w,h)=>panel?[82,6.7,true]:link?[a>1.28?32:50,a>1.28?6.12:5.8,true]:[a<1.34?50:64,a<1.34?24:6.12,true],layoutKey:()=>panel,
+ place:(a,w,h)=>{
+   if(panel)return [82,6.7,true];
+   const logo=ui.home.querySelector('.tools .logotype')?.getBoundingClientRect();
+   const actions=ui.home.querySelector('.topActions')?.getBoundingClientRect();
+   if(!logo||!actions)return [64,6.12,true];
+   if(a<=1.1||link){
+     const end=actions.right;
+     return [(logo.right+end)*50/w,Math.max(actions.bottom+19,logo.y+logo.height*.5)*100/h,true,end-logo.right-14]
+   }
+   const toggle=ui.home.querySelector('.rivalry').getBoundingClientRect();
+   const start=toggle.top<actions.bottom?Math.max(logo.right,toggle.right):logo.right;
+   return [(start+actions.left)*50/w,(actions.y+actions.height*.5)*100/h,true,actions.left-start-12]
+ },layoutKey:()=>[panel,!!link,!!ui.home.querySelector('.topActions')],
  unlock:()=>sound.enable(),
  guide:()=>({title:'理想大逃亡',
    rows:[['方向键','车库导航 / 左右换道 · 上跳下滑'],[[4,5],'换车 / 点选挑战切换目标'],[0,'确认 / 跳跃'],[1,'返回 / 滑铲'],[2,'车库换色'],[3,'单人与双人切换'],[9,'准备比赛 / 暂停 / 继续'],[7,'左摇杆操作第一个触点'],[6,'右摇杆操作第二个触点']],
