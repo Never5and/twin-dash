@@ -30,6 +30,22 @@ shell=read('shell.html').replace('__N5_TITLE__','lite' if '--lite' in sys.argv e
 if not lan:shell=shell.replace('</head>','<script>\n'+read('controller.js')+'</script>\n</head>',1)
 files=[a for a in sys.argv[1:] if not a.startswith('--')]
 target=here/'lan'/'game.html' if lan else here/'check.html' if dev else Path(files[0]).resolve() if files else here/('TwinDash-lite.html' if '--lite' in sys.argv else 'TwinDash.html')
+
+def with_selector(game, selector):
+    import json
+    # Only this program's own release HTML is embedded, never URL data.
+    if not selector.is_file():
+        return game
+    shell = selector.read_text('utf-8')
+    if 'data-entry="' not in shell:
+        return game
+    encoded = json.dumps(game, ensure_ascii=False).replace('<', '\\u003c')
+    payload = '<script type="application/json" id="n5-payload">' + encoded + '</script>'
+    return shell.replace('data-entry=', 'data-packed data-entry=', 1).replace('</body>', payload + '\n</body>', 1)
+
+if not dev and not lan:
+    selector=here/'docs'/('lite' if '--lite' in sys.argv else '')/'index.html'
+    shell=with_selector(shell,selector)
 target.write_text(shell,encoding='utf-8')
 print(target,target.stat().st_size)
 if lan:

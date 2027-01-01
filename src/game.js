@@ -34,11 +34,12 @@ function fail(msg){
 }
 function viewport(){
  updateSeat();
- const w=ui.main.clientWidth,h=ui.main.clientHeight,ratio=min(window.N5Display.density(undefined,false)||1,3);
+ const w=ui.main.clientWidth,h=ui.main.clientHeight,ratio=min(window.N5Display.density(undefined,false)||1,window.N5Display.best?8:3);
  let qual=window.N5Display.low?1:options.quality,maxPixels=gfx?.lite?(qual===2?5800000:qual===1?1350000:2620000):(qual===2?10700000:qual===1?1650000:5500000);
+ if(window.N5Display.best&&qual===2)maxPixels=window.N5Display.pixels();
  let target=min(ratio,sqrt(maxPixels/(w*h)),(gfx?.maxWidth||6144)/w)*(qual===0?autoScale:qual===1?.86:1);
  let bw=max(2,Math.round(w*target/2)*2),bh=max(1,Math.round(h*target));
- let hat=min(ratio,4608/w,sqrt(6200000/(w*h)));
+ let hat=window.N5Display.best?ratio:min(ratio,4608/w,sqrt(6200000/(w*h)));
  if(ui.world.width!==bw||ui.world.height!==bh){ui.world.width=bw;ui.world.height=bh}
  ui.hud.width=max(2,Math.round(w*hat/2)*2);ui.hud.height=max(1,Math.round(h*hat));
  if(gfx)gfx.tier=qual===1||qual===0&&autoScale<.798?0:qual===2?2:1;

@@ -29,10 +29,10 @@ function readOptions(){
  return {
   ...scores(raw),easyRecords:scores(raw.easyRecords||{}),
   difficulty:raw.difficulty==='fast'?'fast':'easy',
-  solo:!link&&(window.N5Display.embedded||flag('solo',false)),seat:idx(raw.seat,3),
+  solo:!link&&(window.N5Display.embedded||flag('solo',window.N5Display.wide)),seat:idx(raw.seat,3),
   cars:[idx(raw.cars?.[0],3,2),idx(raw.cars?.[1],3,1)],
   paints:[idx(raw.paints?.[0],6,0),idx(raw.paints?.[1],6,1)],
-  map:idx(raw.map,4),quality:idx(raw.quality,3,0),
+  map:idx(raw.map,4),quality:window.N5Display.best?2:idx(raw.quality,3,0),
   audio:flag('audio'),music:gain(raw.music,link?.i===1?0:.69),sfx:gain(raw.sfx,.85),gentle:flag('gentle',matchMedia('(prefers-reduced-motion: reduce)').matches),
   buttons:flag('buttons'),assist:flag('assist',false),help:flag('help'),
  }
