@@ -69,7 +69,7 @@ function renderOptical(g,c,w,h,seat){
  const post=g.finish;
  gl.useProgram(post.program);
  useSlot(g,post,'uPicture',0,view.color);useSlot(g,post,'uRange',1,view.z);
- gl.uniform1i(post.uWorld,c.map);gl.uniform1i(post.uHome,c.menu?1:0);
+ gl.uniform1i(post.uWorld,c.map);gl.uniform1i(post.uHome,c.menu?1:0);gl.uniform1i(post.uBake,g.baking?1:0);
  gl.uniform2f(post.uViewport,w,h);gl.uniform1i(post.uTier,t);
  gl.uniform4fv(post.uMotion,c.motion);gl.uniform4fv(post.uProj,c.proj);gl.uniform2fv(post.uPitch,c.pitch);
  gl.drawArrays(gl.TRIANGLES,0,3);

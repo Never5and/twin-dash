@@ -18,6 +18,12 @@ vec3 safe(vec3 a){return a*inversesqrt(max(.0000000001,dot(a,a)));}
 float pow5(float x){float v=x*x;return v*v*x;}
 float seed(vec2 p){vec3 a=fract(p.xyx*vec3(.11369,.13787,.1057));a+=dot(a,a.yzx+19.19);return fract((a.x+a.y)*a.z);}
 vec2 disk(vec3 d){return .509*d.xz/(.741+d.y);}
+// Clip z = A * viewZ - B. Share the coefficients with depth reconstruction.
+// The rotating cars, contact shadows and their reflections fit in 6..16 m.
+// Sprite baking also uses studio lighting, but draws scenery at up to 100 m.
+vec2 depthCurve(){
+ return uHome==1&&uBake==0?vec2(2.2,19.2):vec2(1.0014,.435);
+}
 vec3 projectScene(vec3 p){
  vec3 d=p-uEye;float dep=dot(d.yz,vec2(-uPitch.x,uPitch.y));
  return vec3(d.x*uProj.x+uProj.z*dep,dot(d.yz,uPitch.yx)*uProj.y+uProj.w*dep,dep);
@@ -80,7 +86,8 @@ void main(){
    // plane, leaving the lanes and the roadside barrier on the asphalt plane.
    if(uMirror==1)q.y-=2.*(L.y+(uWorld==0&&uHome==0&&ax.w>7.04?1.42:0.));
   vec3 o=projectScene(q);
-  gl_Position=vec4(o.xy,1.0014*o.z-.435,o.z);
+  vec2 curve=depthCurve();
+  gl_Position=vec4(o.xy,curve.x*o.z-curve.y,o.z);
  }
  #endif
 }

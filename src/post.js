@@ -35,12 +35,19 @@ const guardianFrag=shading(bossGL,'rad=creature(n,v,vis);');
 // Texture coordinates here run from bottom to top. Depth is reconstructed
 // before occlusion to keep the camera and both split views independent.
 const postFrag=glHeader+`
-uniform sampler2D uPicture,uRange;
+uniform sampler2D uPicture;
+// A low-precision depth lookup turns a smooth body into steps for occlusion.
+uniform highp sampler2D uRange;
 in vec2 st;
 out vec4 color;
 float lum(vec3 c){return dot(c,vec3(.252,.656,.092));}
 vec3 filmTap(vec2 p){return textureLod(uPicture,p,0.).rgb;}
-float distanceAt(vec2 p){return .435/(2.0014-2.*textureLod(uRange,p,0.).r);}
+float distanceAt(vec2 p){
+ float z=textureLod(uRange,p,0.).r;
+ if(z>=1.)return 320.; // Cleared background has no occluders.
+ vec2 curve=depthCurve();
+ return curve.y/(curve.x+1.-2.*z);
+}
 vec3 antialias(vec2 p,vec2 stepUV,vec3 c){
  vec3 a=filmTap(p-stepUV*.721),b=filmTap(p+stepUV*vec2(.721,-.721));
  vec3 e=filmTap(p+stepUV*vec2(-.721,.721)),d=filmTap(p+stepUV*.721);

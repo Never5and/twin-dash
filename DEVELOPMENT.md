@@ -120,6 +120,7 @@ node test/catalog.cjs
 ```sh
 python build.py --dev
 node test/qa.cjs
+node test/garage-depth.cjs
 node test/difficulty-ui.cjs
 node test/coach.cjs
 node test/book.cjs
@@ -147,6 +148,7 @@ node handbook/build.cjs
 node test/handbook.cjs
 ```
 
+- `garage-depth` 用双指分别转动两辆车，再让三款车以每步 15° 转满一周。它对比正常深度、半精度和 10 位量化画面，检测车身和玻璃上的条纹。精度模拟只在测试浏览器内运行。
 - `difficulty-ui` 通过触摸操作切换车库难度、检查暂停重开、五招中三、旧档导入和分档存储。`coach` 读取提示区域的像素差异，核对简单的延迟提示、记忆题隐藏和疾速原有显示。`battle-touch` 和 `lan-boss` 默认测试简单，设置环境变量 `FAST=1` 可复测疾速。
 - `hands-dom` 用 Pointer Events 遍历五种横屏布局和单人左右操作区。`battle-touch` 用浏览器触控模拟协议分屏执行所有 100 招。设置环境变量 `LITE=1` 可复测兼容渲染。`qa` 测试跨中线滑动、同时四指、触点取消、暂停、图鉴重练与车型模式恢复。
 - `book` 核对 100 个动作预览。`gallery` 检查旋转、双指缩放、动作、复位及退出后车库状态。`shape-release` 只读取正式版画面上的颜色并发送触摸事件，连续完成四轮 008。
