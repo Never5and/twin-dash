@@ -7,9 +7,9 @@ let storageKey='twindash.duet.3'+(link?'.screen'+link.i:'');
 function readOptions(){
  let raw;
  try{
-  raw=JSON.parse(localStorage.getItem(storageKey)||'null');
+  raw=JSON.parse((window.N5Display?.store||localStorage).getItem(storageKey)||'null');
   if(!raw){
-   const legacy=JSON.parse(localStorage.getItem(storageKey.replace('.duet.3','.duet.1'))||'{}')||{};
+   const legacy=JSON.parse((window.N5Display?.store||localStorage).getItem(storageKey.replace('.duet.3','.duet.1'))||'{}')||{};
    raw={};
    for(const key of ['cars','paints','map','solo','seat','quality','audio','music','sfx','gentle','buttons','assist','help'])raw[key]=legacy[key]
   }
@@ -29,7 +29,7 @@ function readOptions(){
  return {
   ...scores(raw),easyRecords:scores(raw.easyRecords||{}),
   difficulty:raw.difficulty==='fast'?'fast':'easy',
-  solo:!link&&flag('solo',false),seat:idx(raw.seat,3),
+  solo:!link&&(window.N5Display.embedded||flag('solo',false)),seat:idx(raw.seat,3),
   cars:[idx(raw.cars?.[0],3,2),idx(raw.cars?.[1],3,1)],
   paints:[idx(raw.paints?.[0],6,0),idx(raw.paints?.[1],6,1)],
   map:idx(raw.map,4),quality:idx(raw.quality,3,0),
@@ -37,7 +37,7 @@ function readOptions(){
   buttons:flag('buttons'),assist:flag('assist',false),help:flag('help'),
  }
 }
-function save(){try{localStorage.setItem(storageKey,JSON.stringify(match?.restoreDuo?{...options,solo:false}:options));saved=true}catch(e){saved=false}}
+function save(){try{(window.N5Display?.store||localStorage).setItem(storageKey,JSON.stringify(match?.restoreDuo?{...options,solo:false}:options));saved=true}catch(e){saved=false}}
 function currentPace(){return paceFor(options.difficulty)}
 function records(){return currentPace().easy?options.easyRecords:options}
 function bestIndex(){return options.map}

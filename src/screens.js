@@ -316,7 +316,7 @@ CarArcade.use({
  unlock:()=>sound.enable(),
  guide:()=>({title:'理想大逃亡',
    rows:[['方向键','车库导航 / 左右换道 · 上跳下滑'],[[4,5],'换车 / 点选挑战切换目标'],[0,'确认 / 跳跃'],[1,'返回 / 滑铲'],[2,'车库换色'],[3,'单人与双人切换'],[9,'准备比赛 / 暂停 / 继续'],[7,'左摇杆操作第一个触点'],[6,'右摇杆操作第二个触点']],
-   note:'挑战中按住扳机沿线推摇杆，点选可用方向键。短划时同时按左肩键。双屏开赛和继续时，两边都要准备。'}),
+   note:'挑战中按住扳机沿线推摇杆，点选可用方向键。短划时同时按左肩键。配对后可选单人挑战或双人对决。'}),
  join:ch=>garageScreen(ch),leave:()=>garageScreen(null),
  lost:()=>pauseGame(),onOpen(){if(link)pauseGame()},
  release(slot){parkDrive(slot);match?.clearTouches()},

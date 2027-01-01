@@ -172,8 +172,8 @@ class Graphics{
   await progress(.853,'正在校准光影与反射');
   if(this.compiling){
    const wait=this.compiling.COMPLETION_STATUS_KHR;
-   let remaining=programs.slice(),start=performance.now();
-   while(remaining.length&&performance.now()-start<8000){
+   const realNow=window.N5Display.realNow||(()=>performance.now());let remaining=programs.slice(),start=realNow();
+   while(remaining.length&&realNow()-start<8000){
     if(gl.isContextLost())throw Error('图形设备连接中断');
     remaining=remaining.filter(name=>!gl.getProgramParameter(this[name].program,wait));
     if(remaining.length)await new Promise(done=>setTimeout(done,20))

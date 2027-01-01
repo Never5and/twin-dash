@@ -26,7 +26,7 @@ else:
 css+='\n'+(here/'lan'/'link.css').read_text('utf-8')
 if dev and Path('test/hooks.js').exists():js+='\n'+Path('test/hooks.js').read_text('utf8')
 if '</script' in js:raise ValueError('inline script')
-shell=read('shell.html').replace('/*KEYART*/','data:image/webp;base64,'+b64('cover.webp')).replace('/*CSS*/',css).replace('/*CODE*/',js).replace('/*ASSETS*/',json.dumps(data,ensure_ascii=False,separators=(',',':')))
+shell=read('shell.html').replace('__N5_TITLE__','lite' if '--lite' in sys.argv else 'dash').replace('/*KEYART*/','data:image/webp;base64,'+b64('cover.webp')).replace('/*CSS*/',css).replace('/*CODE*/',js).replace('/*ASSETS*/',json.dumps(data,ensure_ascii=False,separators=(',',':')))
 if not lan:shell=shell.replace('</head>','<script>\n'+read('controller.js')+'</script>\n</head>',1)
 files=[a for a in sys.argv[1:] if not a.startswith('--')]
 target=here/'lan'/'game.html' if lan else here/'check.html' if dev else Path(files[0]).resolve() if files else here/('TwinDash-lite.html' if '--lite' in sys.argv else 'TwinDash.html')

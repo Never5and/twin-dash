@@ -34,8 +34,8 @@ function fail(msg){
 }
 function viewport(){
  updateSeat();
- const w=ui.main.clientWidth,h=ui.main.clientHeight,ratio=min(window.devicePixelRatio||1,3);
- let qual=options.quality,maxPixels=gfx?.lite?(qual===2?5800000:qual===1?1350000:2620000):(qual===2?10700000:qual===1?1650000:5500000);
+ const w=ui.main.clientWidth,h=ui.main.clientHeight,ratio=min(window.N5Display.density(undefined,false)||1,3);
+ let qual=window.N5Display.low?1:options.quality,maxPixels=gfx?.lite?(qual===2?5800000:qual===1?1350000:2620000):(qual===2?10700000:qual===1?1650000:5500000);
  let target=min(ratio,sqrt(maxPixels/(w*h)),(gfx?.maxWidth||6144)/w)*(qual===0?autoScale:qual===1?.86:1);
  let bw=max(2,Math.round(w*target/2)*2),bh=max(1,Math.round(h*target));
  let hat=min(ratio,4608/w,sqrt(6200000/(w*h)));
@@ -78,7 +78,7 @@ function startRace(same=false,seed=null,synced=false,practice=!!match?.practice,
  if(link&&!synced)return link.command("ready");
  dropInputs();closePanel();ui.toast.hidden=true;counter='';go=0;pre=3;
  effects=[new Effects(0),new Effects(1)];
- runSeed=seed===null?(crypto.getRandomValues(new Uint32Array(1))[0]):seed>>>0;
+ runSeed=seed===null?(window.N5Display.roll?Math.floor(window.N5Display.roll()*4294967296):crypto.getRandomValues(new Uint32Array(1))[0]):seed>>>0;
  const Race=link?LinkedRace:Match;
  match=new Race({map:options.map,difficulty:options.difficulty,cars:[...options.cars],paints:[...options.paints],drill:link?-1:drill,solo:!link&&options.solo,practice:!link&&practice},runSeed,onEvent);
  match.restoreDuo=restoreDuo;
@@ -492,7 +492,7 @@ async function loadGame(){
  const sky=await Promise.all(DATA.sky.map(src=>{let im=new Image();im.src=src;return im.decode().then(()=>im)}));
  ctx=ui.hud.getContext('2d');buildHome();buildPlay();
  set($('loadtext'),'正在点亮赛道…');
- const lite=!DATA.fleet.data||typeof DecompressionStream==='undefined'||location.hash==='#lite';
+ const lite=window.N5Display.low||!DATA.fleet.data||typeof DecompressionStream==='undefined'||location.hash==='#lite';
  await buildGraphics(sky,lite);
  listen();enterHome();ready=true;draw();$('loading').hidden=true;lastTime=performance.now();
  if(gfx.lite)toast('兼容画面 · 左右滑动车辆可换车',2.7);
