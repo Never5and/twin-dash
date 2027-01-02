@@ -121,9 +121,10 @@ function onEvent(i,ev,data){
  if(ev==='learned'){records().mastered[data]++;save()}
  sound.play(ev,match.solo?-1:i,rate);
 }
-function pauseGame(synced=false){
+function pauseGame(synced=false,player=0){
  if(mode!=='run'&&mode!=='count')return;
  if(link&&!synced)link.command('pause');
+ ui.main.dataset.pausedBy=player===1?'right':'left';
  dropInputs();counter='';modeSwitch('pause');openPanel('pause');
 }
 function resumeGame(synced=false){
@@ -281,7 +282,7 @@ function doButton(cmd,val){
   case 'config':{let [key,v]=val.split(':');if(key!=='quality')break;N5Display.set(['balanced','8155','full'][+v]);sound.play('ui');break}
   case 'toggle':options[val]=!options[val];reflectConfig(val);sound.play('ui');break;
   case 'back':goBack();sound.play('ui');break;
-  case 'pause':pauseGame();sound.play('ui');break;
+  case 'pause':pauseGame(false,i);sound.play('ui');break;
   case 'resume':resumeGame();break;
   case 'restart':startRace();break;
   case 'home':enterHome();sound.play('ui');break;

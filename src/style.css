@@ -569,8 +569,13 @@ html:not(.linked) #home .rivalry{top:2.8%;z-index:6}
 #app.solo:not([data-seat="0"]) #play{background:linear-gradient(180deg,#03143483 0,transparent 24%,transparent 74%,#0a1a3761 100%)}
 #app.solo:not([data-seat="0"]) :is(.hudTop,.steer){left:4%;right:4%}
 #app.solo:not([data-seat="0"]) .countdown{background:radial-gradient(ellipse 55% 83% at 50% 51%,#05192843,#10234b18 68%,transparent)}
-#app.solo[data-seat="1"]:not([data-state="home"]) #modal:not(.touchTest){padding-right:52.5vw}
-#app.solo[data-seat="2"]:not([data-state="home"]) #modal:not(.touchTest){padding-left:52.5vw}
+/* A single shared sheet stays on the initiating player's side. Keep the
+   gallery and four-finger test panoramic. Use the inset-safe app width. */
+#app.solo[data-seat="1"] #modal:not(.touchTest):not(.gallery),
+#app.wide[data-seat="0"][data-state="pause"][data-paused-by="left"] #modal:not(.touchTest){padding-right:52.5%}
+#app.solo[data-seat="2"] #modal:not(.touchTest):not(.gallery),
+#app.wide[data-seat="0"][data-state="home"] #modal:not(.touchTest):not(.gallery),
+#app.wide[data-seat="0"][data-state="pause"][data-paused-by="right"] #modal:not(.touchTest){padding-left:52.5%}
 #app.solo:not([data-seat="0"]) .trophyCar{width:25vw;top:21%}
 #app.solo[data-seat="1"] .trophyCar.team0{left:50%}
 #app.solo[data-seat="2"] .trophyCar.team1{right:50%}

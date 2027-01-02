@@ -21,6 +21,30 @@ run(async(p,snap)=>{
   assert.equal(await p.evaluate(()=>DEV.race.players[0].success),1);
   await tick(70);await p.waitForTimeout(445);await snap('seatF'+pos);await tap(btn('home'));
  }
+ // The shared pause sheet must remain wholly on the initiating side,
+ // including when the neighbouring panel resizes during a match.
+ await p.evaluate(()=>{DEV.home();DEV.config({solo:false,quality:2});DEV.start(0);DEV.tick(3.42)});
+ const checkSide=async side=>{
+  const b=await p.locator('#modal .sheet').boundingBox();
+  const seam=p.viewportSize().width*.5;
+  assert(b&&(side?b.x>seam+5:b.x+b.width<seam-5),'Shared controls cross the screen seam');
+ };
+ for(const side of [1,0]){
+  await tap(btn('pause',side));await p.waitForTimeout(340);
+  await checkSide(side);
+  const before=await p.evaluate(()=>DEV.race.time);
+  await p.setViewportSize({width:side?2160:1920,height:side?612:540});
+  await p.waitForTimeout(180);await checkSide(side);
+  assert.equal(await p.evaluate(()=>DEV.race.time),before);
+  await tap('#modal '+btn('settings'));await p.waitForTimeout(330);await checkSide(side);
+  await tap(btn('back'));await p.waitForTimeout(330);
+  await tap(btn('resume'));await tick(2.08);
+  assert.equal(await p.evaluate(()=>DEV.state.mode),'run');
+ }
+ await p.evaluate(()=>DEV.home());await tap(btn('skills'));await p.waitForTimeout(330);await checkSide(1);
+ await tap(btn('back'));await p.waitForTimeout(310);
+ await tap(btn('players',1));await tap(btn('seat',1));await tap(btn('skills'));await p.waitForTimeout(330);await checkSide(0);
+ await tap(btn('back'));
  await p.setViewportSize({width:1000,height:650});await p.evaluate(()=>{DEV.viewport();DEV.start(1);DEV.tick(4)});
  assert.equal((await p.locator('[data-lane="0"]').boundingBox()).width,1000);
  console.log('Side-specific seating, both gesture types, mode return, resize OK')

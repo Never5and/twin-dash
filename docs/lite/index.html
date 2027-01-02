@@ -215,7 +215,7 @@ function showPanoramicGame(dst,canonical,item){
    else run();
    return;
   }
-  if(!file)url.searchParams.set('v','wheels2');
+  if(!file)url.searchParams.set('v','wheels3');
   url.pathname=url.pathname.replace(/\/lite\/(?:index\.html)?$/,'/');
   const dst=link&&!lobby?C.twin('dash',item.id,right,p.get('perf')):C.page(url,item.id);
   moving=true;
