@@ -107,13 +107,121 @@ class Form{
  }
 }
 // Unpack only the three cars' runtime exteriors from the previous model library.
+// Small offline RFC 1951 reader for car WebViews built before DecompressionStream.
+// Limited to one of the game's known, size-bounded gzip members.
+function n5UnpackScene(bytes){
+  const fail=()=>{throw Error('场景压缩包损坏，请重新加载。');};
+  if(bytes.byteLength<18||bytes[0]!==31||bytes[1]!==139||bytes[2]!==8||(bytes[3]&224))fail();
+  let view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  let end=bytes.byteLength-8,n=view.getUint32(end+4,true),start=10;
+  if(!n||n>96*1024*1024)fail();
+  let flags=bytes[3];
+  if(flags&4)start+=2+view.getUint16(start,true);
+  for(let f of [8,16])if(flags&f){while(start<end&&bytes[start++]){}}
+  if(flags&2)start+=2;
+  if(start>=end)fail();
+  let at=start*8,until=end*8;
+  const out=new Uint8Array(n);let count=0;
+  function look(width){
+     let i=at>>>3;
+     return ((bytes[i]|(bytes[i+1]<<8)|(bytes[i+2]<<16))>>>(at&7))&((1<<width)-1);
+  }
+  function take(width){const q=look(width);at+=width;if(at>until)fail();return q;}
+  function tree(lengths){
+    let hist=new Uint16Array(16),next=new Uint16Array(16),width=0;
+    for(const v of lengths)if(v){if(v>15)fail();hist[v]++;width=Math.max(width,v);}
+    const table=new Uint32Array(1<<width);
+    let control=0;
+    for(let i=1;i<=width;i++){
+       control=(control+hist[i-1])<<1;
+       if(control+hist[i]>1<<i)fail();
+       next[i]=control;
+    }
+    for(let i=0;i<lengths.length;i++){
+       const l=lengths[i];if(!l)continue;
+       let code=next[l]++,index=0;
+       for(let bit=0;bit<l;bit++){index=index*2+(code&1);code>>>=1;}
+       for(let j=index;j<table.length;j+=1<<l)table[j]=l<<16|i;
+    }
+    return {table,width};
+  }
+  function symbol(t){
+     const v=t.table[look(t.width)];
+     if(!v)fail();
+     at+=v>>>16;
+     if(at>until)fail();
+     return v&65535;
+  }
+  const runs=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+  const lengths=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+  let final=0,fixedD,fixedR;
+  while(!final){
+    final=take(1);
+    let kind=take(2),lit,dist;
+    if(!kind){
+       at=(at+7)&~7;
+       let m=take(16);
+       if((m^take(16))!==65535||at+m*8>until||count+m>n)fail();
+       out.set(bytes.subarray(at>>3,(at>>3)+m),count);
+       at+=m*8;count+=m;continue;
+    }
+    if(kind===3)fail();
+    if(kind===1){
+       lit=fixedR||(fixedR=tree(Array.from({length:288},(_,i)=>i<144?8:i<256?9:i<280?7:8)));
+       dist=fixedD||(fixedD=tree(new Uint8Array(32).fill(5)));
+    }else{
+       let a=take(5)+257,b=take(5)+1,c=take(4)+4;
+       if(a>286)fail();
+       let lens=new Uint8Array(19),order=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+       for(let i=0;i<c;i++)lens[order[i]]=take(3);
+       let code=tree(lens),arr=[];
+       while(arr.length<a+b){
+          let s=symbol(code);
+          if(s<16)arr.push(s);
+          else{
+             if(s===16&&!arr.length)fail();
+             let v=s===16?arr[arr.length-1]:0,k=s===16?3+take(2):s===17?3+take(3):11+take(7);
+             if(arr.length+k>a+b)fail();
+             while(k--)arr.push(v);
+          }
+       }
+       if(!arr[256])fail();
+       lit=tree(arr.slice(0,a));dist=tree(arr.slice(a));
+    }
+    while(true){
+        let id=symbol(lit);
+        if(id<256){if(count>=n)fail();out[count++]=id;continue;}
+        if(id===256)break;
+        if(id>285)fail();
+        id-=257;
+        let k=runs[id]+take(id<8||id===28?0:(id>>2)-1);
+        let d=symbol(dist);if(d>=30)fail();
+        let offset=lengths[d]+take(d<4?0:(d>>1)-1);
+        if(offset>count||count+k>n)fail();
+        while(k--){out[count]=out[count-offset];count++;}
+    }
+  }
+  if(count!==n||Math.ceil(at/8)!==end)fail();
+  const crcTable=new Uint32Array(256);
+  for(let j=0;j<256;j++){let v=j;for(let k=0;k<8;k++)v=(v&1)?(v>>>1)^0xedb88320:(v>>>1);crcTable[j]=v;}
+  let crc=0xffffffff;
+  for(let i=0;i<n;i++)crc=crcTable[(crc^out[i])&255]^(crc>>>8);
+  if((~crc>>>0)!==view.getUint32(end,true))fail();
+  return out;
+}
+async function n5Unpack(source){
+ const bytes=source instanceof Uint8Array?source:new Uint8Array(source instanceof Blob?await source.arrayBuffer():source);
+ if(typeof DecompressionStream!=='function')return n5UnpackScene(bytes);
+ const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+ return new Uint8Array(await new Response(stream).arrayBuffer());
+}
 async function carsFrom(pack){
- let compressed=bytes(pack.data);
- if(typeof DecompressionStream==='undefined')throw Error('当前浏览器缺少解压支持，请用新版 Chrome 或 Edge 打开。');
- const src=new Uint8Array(await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+ const [src,wheels]=await Promise.all([n5Unpack(bytes(pack.data)),wheelMeshes(pack)]);
  const cars=Array.from({length:6},(_,ix)=>{
-  const select=pack.parts.filter(s=>s.car===ix%3&&(s.fine===(ix>2?1:0)||s.node==='wheel'));
-  const v=new Float32Array(select.reduce((n,p)=>n+p.n*12,0)),i=new Uint32Array(select.reduce((n,p)=>n+p.count,0));
+  const rim=ix>2?wheels[ix%3]:null;
+  const select=pack.parts.filter(s=>s.car===ix%3&&s.fine===(rim?1:0));
+  const v=new Float32Array(select.reduce((n,p)=>n+p.n,rim?4*rim.n:0)*12);
+  const i=new Uint32Array(select.reduce((n,p)=>n+p.count,rim?4*rim.count:0));
   return {v,i,vi:0,ii:0}
  });
  let at=0;
@@ -135,14 +243,10 @@ async function carsFrom(pack){
   for(let j=0;j<step;j++)for(let i=j;i<ib.length;i+=step)ib[i]=src[at++];
   const ix=step===2?new Uint16Array(ib.buffer):new Uint32Array(ib.buffer);
   for(let j=0;j<count;j++){if(j)ix[j]+=ix[j-1];form.i[form.ii++]=ix[j]+offset}
-  if(node==='wheel'){
-   const fine=cars[car+3];let vo=fine.vi/12;
-   fine.v.set(form.v.subarray(offset*12,form.vi),fine.vi);fine.vi+=12*n;
-   for(let j=0;j<count;j++)fine.i[fine.ii++]=ix[j]+vo;
-  }
   if(form.ii>form.i.length||form.vi>form.v.length)throw Error("尺寸错误");
  }
- if(at!==src.length)throw Error('模型数据不完整，请重新打开游戏。');
+ wheels.forEach((mesh,j)=>fitWheels(cars[j+3],pack.cars[j],mesh));
+ if(at!==src.length||cars.some(f=>f.ii!==f.i.length||f.vi!==f.v.length))throw Error('模型数据不完整，请重新打开游戏。');
  return cars;
 }
 function bytes(b64){const s=atob(b64),dst=new Uint8Array(s.length);for(let i=0;i<s.length;i++)dst[i]=s.charCodeAt(i);return dst}

@@ -91,14 +91,15 @@ class Shape{
    let b=gl.createBuffer();gl.bindBuffer(kind,b);
    if(typed)gl.bufferData(kind,typed,gl.STATIC_DRAW);return b;
   };
-  this.bo=bind(gl.ARRAY_BUFFER,new Float32Array(form.v));
+  this.bo=bind(gl.ARRAY_BUFFER,form.v instanceof Float32Array?form.v:new Float32Array(form.v));
   let off=0;
   for(const [loc,n]of [[0,3],[1,3],[2,3],[3,1],[4,2]]){
    gl.enableVertexAttribArray(loc);
    gl.vertexAttribPointer(loc,n,gl.FLOAT,false,48,off*4);off+=n;
   }
   this.count=form.i.length;this.idx=form.v.length/12<65535?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT;
-  this.io=bind(gl.ELEMENT_ARRAY_BUFFER,this.idx===gl.UNSIGNED_SHORT?new Uint16Array(form.i):new Uint32Array(form.i));
+  const Index=this.idx===gl.UNSIGNED_SHORT?Uint16Array:Uint32Array;
+  this.io=bind(gl.ELEMENT_ARRAY_BUFFER,form.i instanceof Index?form.i:new Index(form.i));
   this.dynamic=bind(gl.ARRAY_BUFFER);
   for(let j=0;j<4;j++){
    gl.enableVertexAttribArray(5+j);gl.vertexAttribPointer(5+j,4,gl.FLOAT,false,64,j*16);gl.vertexAttribDivisor(5+j,1);
@@ -135,6 +136,7 @@ class Graphics{
   const gl=canvas.getContext('webgl2',{antialias:false,alpha:false,depth:true,stencil:false,powerPreference:'high-performance',preserveDrawingBuffer:false});
   if(!gl)throw Error('这个浏览器未开启 WebGL 2。请在支持硬件加速的新版 Chrome 或 Edge 中打开。');
   this.maxWidth=min(6144,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),gl.getParameter(gl.MAX_VIEWPORT_DIMS)[0]);
+  this.studioLimit=min(this.maxWidth,gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_VIEWPORT_DIMS)[1]);
   this.gl=gl;this.canvas=canvas;this.shapes={};this.classes=[];this.arr=[];this.scale=1;
   stampLoad('context');
   this.compiling=gl.getExtension('KHR_parallel_shader_compile');
@@ -145,6 +147,7 @@ class Graphics{
   this.depth=launchProgram(gl,depthVert,depthFrag);
   this.sky=launchProgram(gl,skyVert,skyFrag);
   this.finish=launchProgram(gl,skyVert,postFrag);
+  this.resolveCar=launchProgram(gl,skyVert,resolveCarFrag);
   gl.flush();stampLoad('link')
  }
  async complete(cars,skies,kit,progress){
@@ -168,7 +171,7 @@ class Graphics{
   buildDetails(this);meshLevels(this);stampLoad('details');
   makeObstacles(this);makeSignatures(this);makeTrackMeshes(this);stampLoad('road');
   await progress(.723,'正在装配四位守关者');makeGuardians(this);stampLoad('boss');
-  const programs=['lit','street','vehicleShader','guardianShader','depth','sky','finish'];
+  const programs=['lit','street','vehicleShader','guardianShader','depth','sky','finish','resolveCar'];
   await progress(.853,'正在校准光影与反射');
   if(this.compiling){
    const wait=this.compiling.COMPLETION_STATUS_KHR;

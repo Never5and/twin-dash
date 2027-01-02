@@ -1,6 +1,63 @@
 // Multi-layer lacquer, privacy glass and chrome share the instant dome.
 const paintGL=`
+// The wheel has its own roughness range. Rest-space coordinates in C turn
+// with the tyre. Fade lines before they shrink below a pixel on the road.
+float wheelFlute(float phase,float width){
+ float scale=max(.001,fwidth(phase));
+ float stripe=1.-smoothstep(max(0.,width-.5*scale),width+.5*scale,abs(fract(phase+.5)-.5));
+ return stripe*(1.-smoothstep(.21,.53,scale));
+}
+vec3 wheelSurface(vec3 n,vec3 v,float vis){
+ float radius=length(C.yz),side=abs(C.x),height=O.y/uWheel.z;
+ float occl=(.4+.6*smoothstep(.01,.48,height))*(1.-.57*smoothstep(1.42,1.99,height));
+ float nv=sat(dot(v,n));
+ vec3 refl=reflect(-v,n);
+ if(M==150){
+  float turn=atan(C.z,C.y)/(2.*pi);
+  float tread=wheelFlute(C.x*2.48+.5,.048);
+  float shoulder=wheelFlute(turn*59.+side*.92,.072)*smoothstep(.52,.89,side);
+  float band=wheelFlute(radius*39.,.202)*smoothstep(.78,.815,radius)*(1.-smoothstep(.83,.866,radius));
+  float lettering=wheelFlute(turn*96.,.155)*smoothstep(.833,.858,radius)*(1.-smoothstep(.882,.899,radius));
+  float grooves=(tread*.9+shoulder*.75)*smoothstep(.919,.989,radius);
+  float rubber=(1.-.77*sat(grooves))*(1.+.129*band+.16*lettering);
+  vec3 color=lightSurface(Finish(vec3(.021,.023,.028)*rubber,.0,.74,1.,.032,0.,vec3(0.)),n,v,vis);
+  vec3 fill=vec3(.016,.018,.023)*(.27+.73*sat(.34+n.y))*(.5+.5*nv);
+  return (color+fill*rubber)*occl*(.61+.39*smoothstep(-.86,.82,C.x));
+ }
+ vec3 base;float rough,metal;
+ if(M==151){base=vec3(.013,.016,.021);rough=.236;metal=.76;}
+ else if(M==152){base=vec3(.264,.295,.336);rough=.32;metal=.87;}
+ else if(M==153){base=vec3(.535,.57,.607);rough=.216;metal=.95;}
+ else if(M==154){base=vec3(.59,.604,.615);rough=.364;metal=.28;}
+ else if(M==155){base=vec3(.009,.013,.017);rough=.22;metal=.58;}
+ else if(M==156){
+  float rotor=wheelFlute(radius*52.,.193);
+  base=vec3(.20,.193,.176)*(1.-.23*rotor);rough=.425;metal=.81;occl*=.66;
+ }else if(M==157){base=vec3(.245,.19,.121);rough=.388;metal=.68;}
+ else if(M==158){base=vec3(.041,.046,.056);rough=.39;metal=.71;occl*=.75;}
+ else{base=vec3(.85,.89,.95);rough=.181;metal=.95;}
+ vec3 result=lightSurface(Finish(base,metal,rough,1.,.048,0.,vec3(0.)),n,v,vis);
+ if(uHome==1||uBake==1){
+  // Long softboxes reflected by the spoke bevels and the machined lip.
+  float strip=exp(-sq((refl.y-.42-.25*refl.x)*(.71/rough)));
+  float edge=exp(-sq((refl.y+.36-.12*refl.z)*(1.82/rough)));
+  float top=exp(-sq((refl.x+.18-.32*refl.y)*(1.32/rough)));
+  vec3 panel=vec3(.81,.915,1.)*(.82*strip+.64*top)+vec3(1.,.92,.816)*.59*edge;
+  // A satin face has a much broader, darker sky reflection than polished edges.
+  float face=M==152?.58:M==153?.71:M==154?.89:.84;
+  result*=face;
+  result+=mix(vec3(.037),base,metal)*(.12+panel)*(.82-.24*rough);
+  if(M==152||M==153){
+   float center=smoothstep(.064,.31,radius);
+   float lathe=wheelFlute(radius*66.,.17);
+   result*=mix(.55,1.,center)*(1.-.07*lathe);
+  }
+  if(M==159)result+=.354*base;
+ }
+ return result*occl*(.21+.79*smoothstep(-.7,.77,C.x));
+}
 vec3 vehicle(vec3 n,vec3 v,float vis){
+ if(M>=150&&M<160)return wheelSurface(n,v,vis);
  float nv=sat(dot(n,v)),edge=fres(nv),ao=M<120?sat(UV.x):1.;
  vec3 r=reflect(-v,n),h=safe(uSun+v);
  float sky=smoothstep(-.115,.088,r.y);

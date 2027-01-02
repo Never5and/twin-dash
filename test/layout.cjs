@@ -15,6 +15,8 @@ run(async(p,snap)=>{
    return [bad,tooLong]
   });
   let report={};
+  // The external gamepad dock also reads the new layout on the next frame.
+  await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
   report.home=await inspect();
   if(w<2000)await snap('grid'+w,15);
   for(let key of ['settings','guide','skills','obstacles']){
@@ -26,6 +28,10 @@ run(async(p,snap)=>{
   report.play=await inspect();await p.evaluate(()=>DEV.tick(7));report.q=await inspect();
   await p.evaluate(()=>{DEV.tick(5);DEV.race.finish();DEV.paint()});report.result=await inspect();
   if(w<=1920)await snap('gridEnd'+w,230);
-  console.log(w+'x'+h,JSON.stringify(Object.fromEntries(Object.entries(report).filter(([k,[a,b]])=>a.length||b))),await p.evaluate(()=>DEV.state.error))
+  const issues=Object.fromEntries(Object.entries(report).filter(([k,[a,b]])=>a.length||b));
+  const error=await p.evaluate(()=>DEV.state.error);
+  console.log(w+'x'+h,JSON.stringify(issues),error);
+  assert.deepEqual(issues,{},'Inaccessible control at '+w+'x'+h);
+  assert.equal(error,0)
  }
 }).catch(e=>{console.error(e);process.exitCode=1})

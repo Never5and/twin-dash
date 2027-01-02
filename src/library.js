@@ -56,9 +56,7 @@ class MeshData{
 }
 async function decodeFile(s,packed=false){
  let bytes=s;
- let stream=new Blob([bytes]).stream();
- if(bytes[0]===31&&bytes[1]===139)stream=stream.pipeThrough(new DecompressionStream('gzip'));
- let data=await new Response(stream).arrayBuffer(),u=new Uint8Array(data),end=4+new DataView(data).getUint32(0,true);
+ let data=bytes[0]===31&&bytes[1]===139?(await n5Unpack(bytes)).buffer:bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),u=new Uint8Array(data),end=4+new DataView(data).getUint32(0,true);
  let desc=JSON.parse(new TextDecoder().decode(u.subarray(4,end)));
  let map={};
  for(let q of desc.meshes){

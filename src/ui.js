@@ -29,10 +29,10 @@ function readOptions(){
  return {
   ...scores(raw),easyRecords:scores(raw.easyRecords||{}),
   difficulty:raw.difficulty==='fast'?'fast':'easy',
-  solo:!link&&(window.N5Display.embedded||flag('solo',window.N5Display.wide)),seat:idx(raw.seat,3),
+  solo:!link&&(window.N5Display.embedded||flag('solo',window.N5Display.wide)),seat:idx(raw.seat,3,N5Display.embedded||N5Display.wide?1:0),
   cars:[idx(raw.cars?.[0],3,2),idx(raw.cars?.[1],3,1)],
   paints:[idx(raw.paints?.[0],6,0),idx(raw.paints?.[1],6,1)],
-  map:idx(raw.map,4),quality:window.N5Display.best?2:idx(raw.quality,3,0),
+  map:idx(raw.map,4),quality:[1,0,2][N5Display.rank],
   audio:flag('audio'),music:gain(raw.music,link?.i===1?0:.69),sfx:gain(raw.sfx,.85),gentle:flag('gentle',matchMedia('(prefers-reduced-motion: reduce)').matches),
   buttons:flag('buttons'),assist:flag('assist',false),help:flag('help'),
  }
@@ -76,9 +76,9 @@ function buildHome(){
  '<div class="reach"><span>操作区</span>'+[1,0,2].map((s,i)=>B('seat',['左侧','居中','右侧'][i],'reachBtn',s,'单人操作区'+['靠左','居中','靠右'][i])).join('')+'</div>'+
  '<div class="soloBest"><strong>'+icon('flag')+'<span id="trialName"></span></strong><div><b id="personal"></b><em>m</em></div><small id="trialStat"></small></div>'+
  B('practice','<span class="portraitWrap"><img id="enemy" alt=""></span><span class="enemyInfo"><small id="bossName"></small><b>BOSS 练习 '+icon('right')+'</b></span>','train','','直接挑战赛道 Boss')+
- '<div class="pickers">'+pickCar(0)+pickCar(1)+'</div>'+vsMark()+'<div class="portraitNote" hidden>横屏游玩，赛道视野更开阔</div>'+
+ '<div class="pickers">'+pickCar(0)+pickCar(1)+'</div>'+vsMark()+
  '<div class="lobbyBottom"><div class="mapTop"><div class="currentCourse">'+icon('flag')+'<strong>选择赛道</strong><small id="high"></small></div>'+
- '<div class="safety">仅限安全驻车后游玩</div>'+'<div class="hardcore">'+paceSelector()+(link?'':B('gallery',icon('boss')+'BOSS 图鉴'+icon('right'),'skillLink viewLink'))+B('skills',icon('touch')+'QTE 图鉴 <b>100</b>'+icon('right'),'skillLink')+'</div>'+'</div>'+
+ '<div class="safety"><span class="portraitNote">横屏视野更开阔 · </span>仅限安全驻车后游玩</div>'+'<div class="hardcore">'+paceSelector()+(link?'':B('gallery',icon('boss')+'BOSS 图鉴'+icon('right'),'skillLink viewLink'))+B('skills',icon('touch')+'QTE 图鉴 <b>100</b>'+icon('right'),'skillLink')+'</div>'+'</div>'+
  '<div class="dock"><div class="tiles">'+WORLDS.map((q,j)=>B('map','<img alt=""><i class="tileNo">0'+(j+1)+'</i><b>'+q.name+'</b><span class="marked">'+icon('check')+'</span>','tile',j,q.name)).join('')+'</div>'+
  B('start','<span>开始对决</span>'+icon('dash'),'playNow')+'</div></div>';
  ui.home.querySelectorAll('.tile img').forEach((im,j)=>{im.src=DATA.cards[j]});
@@ -326,16 +326,16 @@ function sliders(key,title){
  return '<div class="settingLine"><label for="in'+key+'">'+title+'</label><input type="range" id="in'+key+'" value="'+Math.round(options[key]*100)+'" min="0" max="100" step="1" data-range="'+key+'"><output id="out'+key+'">'+Math.round(options[key]*100)+'%</output></div>'
 }
 function segmented(key,title,labels){
- return '<div class="settingLine"><b>'+title+'</b><div class="seg">'+labels.map((s,j)=>B('config',s,'segBtn'+(options[key]===j?' chosen':''),key+':'+j)).join('')+'</div></div>'
+ return '<div class="settingLine"><b>'+title+'</b><div class="seg">'+(key==='quality'?[1,0,2]:labels.map((_,i)=>i)).map(j=>B('config',labels[j],'segBtn'+(options[key]===j?' chosen':''),key+':'+j)).join('')+'</div></div>'
 }
 function settingsPage(){
  return '<div class="sheet settingsSheet">'+heading('settings','游戏设置')+
  '<div class="settingGrid"><div>'+
  (options.solo&&wideScreen()?'<div class="settingLine"><b>操作区</b><div class="seg">'+[1,0,2].map((s,j)=>B('seat',['左侧','居中','右侧'][j],'segBtn'+(options.seat===s?' chosen':''),s)).join('')+'</div></div>':'')+
- segmented('quality','画质',['自适应','流畅','精细'])+
+ segmented('quality','画质',['均衡','流畅','高画质'])+
  boolRow('buttons','方向按钮','关闭后仍可滑动操作')+boolRow('help','动作提示',currentPace().easy?'换道、跳跃和部分 QTE 提示':'')+boolRow('assist','单指辅助',link?(link.i===1?'仅 P1 可在选车页更改':'选车页调整，两侧共用'):'可依次完成双指操作，计时不变')+'</div><div>'+
  boolRow('gentle','减弱动效')+boolRow('audio','游戏声音')+sliders('music','配乐')+sliders('sfx','音效')+
- '<div class="screenStats">'+(gfx?.lite?'兼容画面':'3D')+' · '+innerWidth+' × '+innerHeight+' · 渲染 '+ui.world.width+' × '+ui.world.height+'<br>'+currentPace().name+' · 单人 '+records().soloGames+' 局 · 双人 '+records().games+' 局 · P1 胜 '+records().wins[0]+' · P2 胜 '+records().wins[1]+'</div></div></div>'+
+ '<div class="screenStats">'+(gfx?.lite?'设备使用兼容渲染':'完整 3D')+' · '+innerWidth+' × '+innerHeight+' · 渲染 '+ui.world.width+' × '+ui.world.height+'<br>'+currentPace().name+' · 单人 '+records().soloGames+' 局 · 双人 '+records().games+' 局 · P1 胜 '+records().wins[0]+' · P2 胜 '+records().wins[1]+'</div></div></div>'+
  '<div class="sheetActions">'+B('touchTest',icon('touch')+'触点测试','neutral')+B('back',icon('check')+'完成','primary')+'</div></div>'
 }
 function touchTestPage(){

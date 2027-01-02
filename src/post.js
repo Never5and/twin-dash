@@ -32,6 +32,15 @@ const frag3=shading(decorGL,'rad=scenery(n,v,vis,q);');
 const streetFrag=shading(roadsGL,'if(M==10)rad=highway(n,v,q,vis);else rad=ocean(n,v,q,vis);');
 const vehicleFrag=shading(paintGL,'rad=vehicle(n,v,vis);');
 const guardianFrag=shading(bossGL,'rad=creature(n,v,vis);');
+// Resolve premultiplied coverage at texel centres. A 2x crop gives four
+// samples per screen pixel without filtering the surrounding scenery.
+const resolveCarFrag=`#version 300 es
+precision highp float;
+uniform highp sampler2D uCarLayer;
+in vec2 st;
+out vec4 color;
+void main(){color=textureLod(uCarLayer,vec2(st.x,1.-st.y),0.);}
+`;
 // Texture coordinates here run from bottom to top. Depth is reconstructed
 // before occlusion to keep the camera and both split views independent.
 const postFrag=glHeader+`
@@ -77,10 +86,12 @@ float occlusion(vec2 p,float d,vec2 scale){
 }
 void main(){
  vec2 p=vec2(st.x,1.-st.y),s=1./uViewport;
- float d=distanceAt(p);
  vec3 c=filmTap(p);
  if(uTier>0)c=antialias(p,s,c);
- c*=occlusion(p,d,s);
+ // The studio uses mesh AO and contact shadows. Reading depth here creates
+ // false contour lines on some mobile drivers, especially at the top tier.
+ float d=0.;
+ if(uHome==0){d=distanceAt(p);c*=occlusion(p,d,s);}
  vec3 a=textureLod(uPicture,p,2.81).rgb,b=textureLod(uPicture,p,4.34).rgb;
  vec3 glow=max(vec3(0.),a-.573)*.412+max(vec3(0.),b-.531)*.626;
  c+=glow*(uWorld==3?.512:.206);

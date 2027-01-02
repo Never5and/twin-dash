@@ -2,6 +2,13 @@
 :root{font-size:clamp(.78vh,calc(.30vw + .5vh),1.33vh);--navy:#0a142c;--gold:#ffe445;--mint:#2df0ed;--coral:#ff8752;--fg:#f6faff;--map:#5efffd;--latin:Arial,"Arial Black","Bahnschrift",sans-serif;--body:"Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC","PingFang SC",system-ui,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none}
 html,body,#app{inset:0;position:fixed;margin:0;overflow:hidden;background:#0c1b33;color:var(--fg);font-family:var(--body);overscroll-behavior:none}
+/* Keep the split on the physical centreline even with a left-only cutout.
+   The two canvases and their input layers share this available rectangle. */
+#app{
+ --safe-x:max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+ --available:calc(100vw - 2 * var(--safe-x));
+ inset:env(safe-area-inset-top,0px) var(--safe-x) env(safe-area-inset-bottom,0px)
+}
 body{font-size:2.25rem}h1,h2,h3,b,p,small,em,strong{margin:0}img{pointer-events:none;-webkit-user-drag:none}i,em{font-style:normal}
 [hidden]{display:none!important}
 button{font:inherit;color:inherit;border:none;padding:0;appearance:none;cursor:pointer;outline:0;display:inline-flex;align-items:center;justify-content:center;position:relative;gap:.47em;isolation:isolate;flex-shrink:0;border-radius:0;background:none;font-weight:800;white-space:nowrap;transition:transform .13s,filter .13s,background .13s}
@@ -171,7 +178,7 @@ button>*{pointer-events:none}button:active,.downNow{transform:scale(.944);filter
 
 /* Local panels, also usable when the window is short or zoomed. */
 #modal{z-index:9;display:flex;justify-content:center;align-items:center;background:#06132e9c;backdrop-filter:blur(.92rem);padding:2.9vh 2.5vw}
-.sheet{width:min(92vw,93rem);max-height:95vh;overflow:auto;overscroll-behavior:contain;background:linear-gradient(141deg,#1b3354,#0c1b34 61%,#101d3e);border:.236rem solid #8bb3d474;box-shadow:inset 0 .19rem .246rem #ffffff17,0 2.53rem 6rem #01051363;border-radius:3.12rem;padding:3.1rem 3.82rem 3.55rem;scrollbar-width:thin;scrollbar-color:#627394 transparent;animation:come .218s ease-out}
+.sheet{width:min(92vw,93rem);max-height:min(95vh,100%);overflow:auto;overscroll-behavior:contain;background:linear-gradient(141deg,#1b3354,#0c1b34 61%,#101d3e);border:.236rem solid #8bb3d474;box-shadow:inset 0 .19rem .246rem #ffffff17,0 2.53rem 6rem #01051363;border-radius:3.12rem;padding:3.1rem 3.82rem 3.55rem;scrollbar-width:thin;scrollbar-color:#627394 transparent;animation:come .218s ease-out}
 .sheet,.sheet *{touch-action:pan-y}
 .heading{display:flex;align-items:center;gap:1.32rem;margin-bottom:2.41rem}
 .heading>.ic{width:4.22rem;height:4.22rem;color:var(--gold)}.heading h2,.podium h2{font-size:3.97rem;font-weight:950;font-style:italic;letter-spacing:.028em}
@@ -333,7 +340,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;width:3.17rem;
 
  .countdown p{font-size:1.99rem;gap:.38rem}.countdown p i{margin:0 .14rem}
  .locked{top:19%}
- .portraitNote{display:block!important;position:absolute;top:56.49%;width:100%;text-align:center;font-weight:700;color:#e7f7ff;font-size:2.67rem}
+ .safety .portraitNote{display:inline}
 }
 @media(max-aspect-ratio:73/100){
  .dock{height:27vh}.tiles{display:grid;grid-template-columns:1fr 1fr;gap:1.43vh 3.24vw}
@@ -346,7 +353,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;width:3.17rem;
 }
 
 .lobbyBottom{z-index:3}
-.portraitNote{text-shadow:0 .18rem .56rem #152033}
+.portraitNote{display:none}
 .countIntro{position:absolute;top:23.8%;font-size:2.63rem;font-weight:900;letter-spacing:.054em;color:#fff;background:#132547d4;border-left:.61rem solid var(--team);padding:.64rem 1.64rem;transform:skewX(-7deg);border-radius:.81rem;box-shadow:0 .33rem 0 #0c183379;white-space:nowrap}
 .countIntro i{color:var(--team);margin-right:.87rem;font:900 italic 2.52rem var(--latin)}
 @media(max-aspect-ratio:11/10){.countIntro{top:30%}}
@@ -402,10 +409,23 @@ kbd{display:inline-flex;align-items:center;justify-content:center;width:3.17rem;
   border-radius:.77em;
 }
 #home .tools {align-items:center;gap:3.35rem}
+/* When the mode switch shares the top row, reserve its centre even on
+   landscape phones with a cutout and a gesture bar. */
+@media(min-aspect-ratio:19/10){
+ #home .tools{gap:min(3.35rem,calc(var(--available)*.015))}
+ #home .tools .creator-id{font-size:min(2.48rem,calc(var(--available)*.0117))}
+ #home .tools .word b{font-size:min(4.87rem,calc(var(--available)*.023))}
+ #home .tools .word small{font-size:min(1.26rem,calc(var(--available)*.006))}
+ #home .tools .mark{width:min(6.31rem,calc(var(--available)*.03))}
+}
+#app.solo.wide .colors .swatch:nth-child(3){margin-right:clamp(16px,1.3vw,52px)}
 #home .topActions {margin-left:auto}
 #app:has(#modal:not([hidden])) .creator-id {visibility:hidden}
 @media(min-aspect-ratio:23/10) {
   #home .tools .logotype {transform:skewX(-7deg) rotate(-2deg) scale(.9);transform-origin:left top}
+}
+@media(min-aspect-ratio:11/10) and (max-aspect-ratio:19/10){
+ #home .tools .logotype{transform:skewX(-7deg) rotate(-2deg) scale(.87);transform-origin:left top}
 }
 @media(max-aspect-ratio:17/10) {
   #home .rivalry {top:11.95%}

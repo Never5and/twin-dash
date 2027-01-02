@@ -7,7 +7,7 @@ let probesFrom='settings',runSeed=0,freeze=false;
 const padKeys={KeyA:[0,'left'],KeyD:[0,'right'],KeyW:[0,'up'],KeyS:[0,'down'],ArrowLeft:[1,'left'],ArrowRight:[1,'right'],ArrowUp:[1,'up'],ArrowDown:[1,'down']};
 if(link)for(const key of Object.values(padKeys))key[0]=link.i;
 function fullView(){return panel==='gallery'||!!link||options.solo||!!match?.solo}
-function wideScreen(){return innerWidth>=innerHeight*2.7}
+function wideScreen(){return ui.main.clientWidth>=ui.main.clientHeight*2.7}
 function soloSeat(){return options.solo&&wideScreen()?options.seat:0}
 function updateSeat(){
  const seat=soloSeat();
@@ -15,7 +15,11 @@ function updateSeat(){
  ui.main.classList.toggle('wide',wideScreen());
  ui.home.querySelectorAll('.reachBtn').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===seat));
 }
-function sideAt(x){return link?link.i:fullView()?0:Number(x>=ui.main.clientWidth*.5)}
+function sideAt(x){
+ if(link||fullView())return link?.i??0;
+ const r=ui.main.getBoundingClientRect();
+ return Number(x>=r.left+r.width*.5)
+}
 function aimGesture(e,i,kind){
  const r=refs[i].field.getBoundingClientRect(),scale=min(r.height,r.width/1.46);
  if(!scale)return false;
@@ -34,14 +38,17 @@ function fail(msg){
 }
 function viewport(){
  updateSeat();
- const w=ui.main.clientWidth,h=ui.main.clientHeight,ratio=min(window.N5Display.density(undefined,false)||1,window.N5Display.best?8:3);
+ const w=ui.main.clientWidth,h=ui.main.clientHeight;
+ if(!w||!h)return;
+ const ratio=min(window.N5Display.density(undefined,false)||1,window.N5Display.best?8:3);
  let qual=window.N5Display.low?1:options.quality,maxPixels=gfx?.lite?(qual===2?5800000:qual===1?1350000:2620000):(qual===2?10700000:qual===1?1650000:5500000);
  if(window.N5Display.best&&qual===2)maxPixels=window.N5Display.pixels();
  let target=min(ratio,sqrt(maxPixels/(w*h)),(gfx?.maxWidth||6144)/w)*(qual===0?autoScale:qual===1?.86:1);
  let bw=max(2,Math.round(w*target/2)*2),bh=max(1,Math.round(h*target));
  let hat=window.N5Display.best?ratio:min(ratio,4608/w,sqrt(6200000/(w*h)));
  if(ui.world.width!==bw||ui.world.height!==bh){ui.world.width=bw;ui.world.height=bh}
- ui.hud.width=max(2,Math.round(w*hat/2)*2);ui.hud.height=max(1,Math.round(h*hat));
+ const hw=max(2,Math.round(w*hat/2)*2),hh=max(1,Math.round(h*hat));
+ if(ui.hud.width!==hw||ui.hud.height!==hh){ui.hud.width=hw;ui.hud.height=hh}
  if(gfx)gfx.tier=qual===1||qual===0&&autoScale<.798?0:qual===2?2:1;
  dirty=true;
 }
@@ -50,7 +57,7 @@ function tune(dt){
  fpTime+=dt;fpSamples++;
  if(fpTime<1.34)return;
  renderFps=fpSamples/fpTime;
- if(options.quality===0){
+ if(options.quality===0&&N5Display.pref==='auto'){
   lowFrames=renderFps<42?lowFrames+(renderFps<30?2:1):0;
   headroom=renderFps>57?headroom+1:0;
   if(lowFrames>=2&&autoScale>.57){autoScale=max(.56,autoScale-(renderFps<28?.258:.13));viewport();lowFrames=0}
@@ -203,6 +210,12 @@ function switchCar(i,step){
  options.cars[i]=(options.cars[i]+step+3)%3;angle[i]=0;inertia[i]=options.gentle?0:step*.29;
  updateHome();save();dirty=true;sound.play('map',i)
 }
+N5Display.surface=()=>ui.world;
+window.addEventListener('n5profile',()=>{
+ options.quality=[1,0,2][N5Display.rank];
+ autoScale=1;lowFrames=headroom=0;
+ if(gfx&&ready){viewport();if(panel==='settings')openPanel('settings')}
+});
 function reflectConfig(key){
  save();updateHome();sound.adjust();dirty=true;
  if(key==='quality'){autoScale=1;lowFrames=headroom=0;viewport()}
@@ -265,7 +278,7 @@ function doButton(cmd,val){
   case 'sound':toggleSound();break;
   case 'full':fullscreen();break;
   case 'touchTest':probesFrom=panel;dropInputs();openPanel('touchTest');sound.play('ui');probeBest=0;break;
-  case 'config':{let [key,v]=val.split(':');if(key!=='quality')break;options[key]=+v;reflectConfig(key);sound.play('ui');break}
+  case 'config':{let [key,v]=val.split(':');if(key!=='quality')break;N5Display.set(['balanced','8155','full'][+v]);sound.play('ui');break}
   case 'toggle':options[val]=!options[val];reflectConfig(val);sound.play('ui');break;
   case 'back':goBack();sound.play('ui');break;
   case 'pause':pauseGame();sound.play('ui');break;
@@ -324,7 +337,7 @@ function pointerDown(e){
   let i=+el.dataset.rotate;
   inertia[i]=0;item={type:'rotate',i,prev:e.clientX,time:e.timeStamp};
  }else if(mode==='run'){
-  let bounds=ui.main.getBoundingClientRect(),i=sideAt(e.clientX-bounds.x);
+  let bounds=ui.main.getBoundingClientRect(),i=sideAt(e.clientX);
   if(!match.players[i]||match.players[i].dead)return;
   if(soloSeat()){
    const r=refs[i].field.getBoundingClientRect();
@@ -355,9 +368,9 @@ function pointerMove(e){
  else if(h.type==='challenge'&&mode==='run'){
   if(contestFor(match.players[h.i])?.trial===h.trial&&h.step===h.trial.step)aimGesture(e,h.i,'move');
  }else if(h.type==='rotate'&&mode==='home'){
-  const dx=e.clientX-h.prev,v=dx*8.61/innerWidth;
+  const dx=e.clientX-h.prev,v=dx*8.61/ui.main.clientWidth;
   if(gfx?.lite){
-   if(abs(dx)>clamp(innerWidth*.054,36,95)){switchCar(h.i,dx>0?-1:1);h.type='used'}
+   if(abs(dx)>clamp(ui.main.clientWidth*.054,36,95)){switchCar(h.i,dx>0?-1:1);h.type='used'}
    return
   }
   angle[h.i]+=v;
@@ -441,6 +454,16 @@ function listen(){
   else{dirty=true;lastTime=performance.now();sound.adjust();if(sound.ctx&&mode==='home')sound.enable()}
  });
  window.addEventListener('resize',viewport);
+ // Safe-area insets can change independently of the browser window.
+ if(typeof ResizeObserver==='function'){
+  let lastW=main.clientWidth,lastH=main.clientHeight;
+  new ResizeObserver(()=>{
+   const w=main.clientWidth,h=main.clientHeight;
+   if(w&&h&&(w!==lastW||h!==lastH)){
+    lastW=w;lastH=h;window.CarArcade?.invalidate?.();viewport()
+   }
+  }).observe(main);
+ }
  document.addEventListener('fullscreenchange',()=>{viewport();updateSwitches()});
 }
 function monitorGPU(canvas,sky){
@@ -487,13 +510,16 @@ async function buildGraphics(sky,lite=false,reuse=false){
   await loadingProgress(.98,'即将出发');
   for(let area of document.querySelectorAll('[data-rotate]'))area.setAttribute('aria-label','左右滑动换车');
  }
- ui.main.classList.toggle('lightweight',!!gfx.lite);viewport();
+ ui.main.classList.toggle('lightweight',!!gfx.lite);N5Display.compatible=!!gfx.lite;viewport();
 }
 async function loadGame(){
  const sky=await Promise.all(DATA.sky.map(src=>{let im=new Image();im.src=src;return im.decode().then(()=>im)}));
  ctx=ui.hud.getContext('2d');buildHome();buildPlay();
  set($('loadtext'),'正在点亮赛道…');
- const lite=window.N5Display.low||!DATA.fleet.data||typeof DecompressionStream==='undefined'||location.hash==='#lite';
+ // Honour the explicit compatibility checkbox in the LAN launcher and the
+ // offline hash. A vehicle's default smooth profile still supports live 3D.
+ const localLite=location.hash==='#lite'&&(location.protocol==='file:'||typeof createLink==='function');
+ const lite=localLite||!DATA.fleet.data;
  await buildGraphics(sky,lite);
  listen();enterHome();ready=true;draw();$('loading').hidden=true;lastTime=performance.now();
  if(gfx.lite)toast('兼容画面 · 左右滑动车辆可换车',2.7);

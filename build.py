@@ -10,13 +10,14 @@ data['cards']=['data:image/webp;base64,'+b64('card%d.webp'%i) for i in range(4)]
 data['atlas']=json.loads((here/'assets'/'atlas.json').read_text('utf8'))
 if '--lite' not in sys.argv:
     data['fleet']['data']=b64('fleet.gz')
+    data['fleet']['wheels']=b64('wheels.gz')
     data['scan']=b64('scan.gz')
     data['surfaces']={p.stem:'data:image/webp;base64,'+b64('light/'+p.name) for p in sorted((here/'assets'/'light').glob('*.webp'))}
 else:
     data['surfaces']={name:'data:image/webp;base64,'+b64('light/'+name+'.webp') for name in ('street','powder','boards')}
 dev='--dev' in sys.argv
 lan='--lan' in sys.argv
-parts=['sim','trial','skills100','tracks','encounter','forms','library','sculpt','optics','glsl','paint','asphalt','surfaces','shells','post','levels','engine','pipeline','lite','details','shrine','alps','terminal','landscapes','hardware','obstacles','special','trackmeshes','carapace','vulpes','glacier','astral','guardians','jewels','sigils','trialview','battleui','effects','sound','icons','ui','gallery','game']
+parts=['sim','trial','skills100','tracks','encounter','wheels','forms','library','sculpt','optics','glsl','paint','asphalt','surfaces','shells','post','levels','engine','pipeline','lite','details','shrine','alps','terminal','landscapes','hardware','obstacles','special','trackmeshes','carapace','vulpes','glacier','astral','guardians','jewels','sigils','trialview','battleui','effects','sound','icons','ui','gallery','game']
 js='\n'.join(read(f+'.js') for f in parts)
 css=read('style.css')
 if lan:
@@ -43,7 +44,7 @@ def with_selector(game, selector):
     payload = '<script type="application/json" id="n5-payload">' + encoded + '</script>'
     return shell.replace('data-entry=', 'data-packed data-entry=', 1).replace('</body>', payload + '\n</body>', 1)
 
-if not dev and not lan:
+if not dev and not lan and '--pages' not in sys.argv:
     selector=here/'docs'/('lite' if '--lite' in sys.argv else '')/'index.html'
     shell=with_selector(shell,selector)
 target.write_text(shell,encoding='utf-8')

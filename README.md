@@ -1,8 +1,10 @@
 # 理想大逃亡
 
-**[在线试玩](https://never5and.github.io/twin-dash/)**　·　[兼容版](https://never5and.github.io/twin-dash/lite/)　·　[触屏图鉴](https://never5and.github.io/twin-dash/guide/)　·　[下载 v4.0.0](https://github.com/Never5and/twin-dash/releases/tag/v4.0.0)　·　[上车与玩法](GUIDE.md)
+**[在线试玩](https://never5and.github.io/twin-dash/)**　·　[兼容版](https://never5and.github.io/twin-dash/lite/)　·　[触屏图鉴](https://never5and.github.io/twin-dash/guide/)　·　[历史下载 v4.0.0](https://github.com/Never5and/twin-dash/releases/tag/v4.0.0)　·　[上车与玩法](GUIDE.md)
 
 一块横屏，两名车手。各自在自己的半屏滑动，躲障碍、抢闪电、迎战守关者，跑得更远的一方获胜。也可以独自挑战最佳里程，或练习 100 种触控招式。
+
+点车库右上角的齿轮，选择「高画质」即可查看精细轮组。拖动车身可检查不同角度的玻璃、车漆和轮辐反射。新版修复了部分设备上随车身旋转的等深黑纹。
 
 ![写实版双人和单人车库，赛道上方可以切换难度](preview/garage.jpg)
 
@@ -10,7 +12,7 @@
 
 驻车后，在系统中连接 DualSense 或 Xbox 手柄，进入游戏按任意键。浏览器开放手柄输入后，游戏会自动切换按键提示。主菜单点手柄图标或同时按下两根摇杆可查看键位。
 
-左、右切换车道，上、下跳跃和滑铲。挑战时 R2 或 RT 配合左摇杆，第 2 个触点用 L2 或 LT 配合右摇杆。大厅联动后可选单人挑战或双人对决，老款 L9 优先加载兼容版。
+左、右切换车道，上、下跳跃和滑铲。挑战时 R2 或 RT 配合左摇杆，第 2 个触点用 L2 或 LT 配合右摇杆。大厅联动后可选单人挑战或双人对决，老款 L9 默认流畅档，支持在游戏内切换画质。
 
 [打开四位投屏码配对](https://never5and.github.io/twin-dash/?pair=1) 或从大厅选游戏。
 
@@ -43,7 +45,8 @@
 - **同屏双人**　打开[游戏](https://never5and.github.io/twin-dash/)，选择「双人对决」。P1 在左，P2 在右。在「设置 → 触点测试」试试四指同时按下。触点有限时可开启单指辅助。
 - **单人挑战**　在超宽屏上可选左侧、居中或右侧操作。点 BOSS 头像直接练习五招，或打开「QTE 图鉴 100」任选一招。
 - **双窗口联机**　下载并完整解压 [理想大逃亡 · 车机局域网包](https://github.com/Never5and/twin-dash/releases/download/v4.0.0/TwinDash-LAN.zip)，按[车机说明](GUIDE.md#在车机打开)启动。两个窗口连接同一个本地房间，P1 选择赛道、难度和单指辅助，双方各自准备。公开试玩页支持单人、同屏双人和四位投屏码双屏对战。
-- **离线游玩**　下载 [理想大逃亡 · 完整版](https://github.com/Never5and/twin-dash/releases/download/v4.0.0/TwinDash.html) 或 [理想大逃亡 · 兼容版](https://github.com/Never5and/twin-dash/releases/download/v4.0.0/TwinDash-lite.html) 后用浏览器打开。两份文件均内置画面和声音。
+- **离线游玩**　可[下载当前游戏本体](https://github.com/Never5and/twin-dash/raw/refs/heads/main/docs/run.html) 并用浏览器打开。当前源码也能构建含设备选择页的完整离线文件。下列旧版下载保留原始画面。
+- **v4.0.0 历史文件**　下载 [理想大逃亡 · 完整版](https://github.com/Never5and/twin-dash/releases/download/v4.0.0/TwinDash.html) 或 [理想大逃亡 · 兼容版](https://github.com/Never5and/twin-dash/releases/download/v4.0.0/TwinDash-lite.html) 后用浏览器打开。两份文件均内置画面和声音。
 
 车辆自动前进。红叉要左右换道，橙箭头要上滑跳跃，紫箭头要下滑穿过。电脑上可用 WASD 和方向键驾驶，用鼠标操作触控挑战。
 
@@ -83,11 +86,10 @@ python build.py --lan
 node handbook/build.cjs
 ```
 
-GitHub Pages 从 `main` 的 `/docs` 目录发布。更新内容后先构建以下三个入口，再提交。
+GitHub Pages 从 `main` 的 `/docs` 目录发布。保留两份设备选择页和 `docs/lite/run.html` 的跳转，更新两种入口共用的游戏本体。
 
 ```sh
-python build.py docs/index.html
-python build.py --lite docs/lite/index.html
+python build.py --pages docs/run.html
 node handbook/build.cjs docs/guide/index.html
 ```
 

@@ -58,7 +58,7 @@ function installOptics(g,kit){
  g.reflectors=[];g.calls=0;g.totals=null
 }
 // Independent per-screen, per-frame targets. No sampling from the other player.
-function target(gl,w,h,depth=true,mips=false){
+function target(gl,w,h,depth=true,mips=false,optional=false){
  let f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);
  function allocate(dep){
   const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
@@ -70,9 +70,15 @@ function target(gl,w,h,depth=true,mips=false){
   return t
  }
  const color=allocate(false),z=depth?allocate(true):null;
- if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Invalid offscreen target '+w+'x'+h);
+ const complete=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
- return {w,h,f,color,z,release(){gl.deleteFramebuffer(f);gl.deleteTexture(color);if(z)gl.deleteTexture(z)}}
+ const release=()=>{gl.deleteFramebuffer(f);gl.deleteTexture(color);if(z)gl.deleteTexture(z)};
+ if(!complete){
+  release();
+  if(optional)return null;
+  throw Error('Invalid offscreen target '+w+'x'+h);
+ }
+ return {w,h,f,color,z,release}
 }
 function needTarget(g,key,w,h,mips=false){
  let t=g[key];if(t&&t.w===w&&t.h===h)return t;

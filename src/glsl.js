@@ -50,7 +50,7 @@ out float E;
 void main(){
  vec3 p=aPos,n=aNormal;
  M=int(aMat+.5);UV=aUV;E=tint.w;
- if(M>=100&&M<120&&aUV.y>.5){
+ if(((M>=100&&M<120)||(M>=150&&M<160))&&aUV.y>.5){
   vec2 ctr=vec2(uWheel.z,p.z>0.?uWheel.x:uWheel.y);
   float a=uWheel.w;
   mat2 spin=mat2(cos(a),sin(a),-sin(a),cos(a));

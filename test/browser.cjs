@@ -16,8 +16,14 @@ module.exports=async function run(fn,opts={}){
  p.on('console',e=>{if(e.type()!=='debug')console.log(e.type(),e.text().slice(0,2100))});
  await p.route('https://**/*',r=>r.abort());
  await p.goto(opts.url||pathToFileURL(path.resolve(__dirname,'..',opts.file||'check.html')).href);
+ // Packed downloads show a device chooser before the first launch.
+ // Use the desktop profile in tests that target the standalone game.
+ if(await p.locator('html[data-packed] #pc').isVisible()){
+  await p.locator('#pc').click();
+  await p.waitForSelector('#app',{timeout:45000})
+ }
  const snap=async(name,ms=80,ext='jpg')=>{if(ms)await p.waitForTimeout(ms);await p.screenshot({path:path.resolve(__dirname,'../screens/'+name+'.'+ext),...(ext==='jpg'?{quality:93}:{})})};
- await p.waitForFunction(()=>document.querySelector('#loading').hidden,undefined,{timeout:45000});
+ await p.waitForFunction(()=>document.querySelector('#loading')?.hidden,undefined,{timeout:45000});
  await fn(p,snap,browser);
  if(errors.length)throw Error(errors.join(' '));
  }finally{await browser.close()}

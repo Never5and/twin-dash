@@ -15,6 +15,7 @@ run(async p=>{
      ' float value='+read+';',
      ' if(testPrecision==1)return unpackHalf2x16(packHalf2x16(vec2(value))).x;',
      ' if(testPrecision==2)return floor(value*1024.+.5)/1024.;',
+     ' if(testPrecision==3)return floor(value*64.+.5)/64.;',
      ' return value;',
      '}','float distanceAt(vec2 p)'].join('\n'));
    }
@@ -32,10 +33,10 @@ run(async p=>{
  const stats=await p.evaluate(()=>{
   const g=DEV.gl,gl=g.gl,post=g.finish.program,sel=gl.getUniformLocation(post,'testPrecision');
   if(!sel)throw Error('Depth sampler missing from test');
-  const stats={frames:0,precision:window.depthHigh,half:0,fixed:0,max:0};
+  const stats={frames:0,precision:window.depthHigh,half:0,fixed:0,coarse:0,max:0};
   // Compare the same crop at native precision and with rounded depth. The
   // high-contrast body edges, glass and real shadowing remain in both images.
-  for(const solo of [false,true])for(let car=0;car<3;car++){
+  for(const solo of [false,true])for(const quality of [0,2])for(let car=0;car<3;car++){
    const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
    const cols=solo?1:2,bw=Math.min(w/cols,Math.round(h*1.18)),bh=Math.floor(h*.52);
    const orig=new Uint8Array(bw*bh*4*cols),other=new Uint8Array(orig.length);
@@ -50,9 +51,12 @@ run(async p=>{
    for(let k=0;k<24;k++){
     const angle=k*Math.PI/12;
     DEV.state.angle[0]=angle;DEV.state.angle[1]=-angle;
-    if(k%6===0)DEV.config({solo,quality:solo?0:2,map:k/6,cars:[car,(car+1)%3],paints:[2,k/6]});
+    if(k%6===0){
+     DEV.config({solo,quality,map:k/6,cars:[car,(car+1)%3],paints:[2,k/6]});
+     if(!!g.studio!==(quality===2))throw Error('Studio quality did not switch');
+    }
     capture(orig,0);
-    for(const mode of [1,2]){
+    for(const mode of [1,2,3]){
      capture(other,mode);
      let changed=0,worst=0;
      for(let i=0;i<orig.length;i+=4){
@@ -60,7 +64,7 @@ run(async p=>{
       if(d>5)changed++;
       if(d>worst)worst=d;
      }
-     const key=mode===1?'half':'fixed';
+     const key=mode===1?'half':mode===2?'fixed':'coarse';
      stats[key]=Math.max(stats[key],4*changed/orig.length);
      stats.max=Math.max(stats.max,worst);
     }
@@ -72,7 +76,7 @@ run(async p=>{
  });
  console.log('Garage depth stability, worst fraction with RGB deviation >5/255',stats);
  assert.equal(stats.precision,true,'Depth texture must have highp precision');
- assert(stats.half<.001&&stats.fixed<.001,'Quantization produced visible false shadow bands');
+ assert.equal(stats.max,0,'The garage must be independent of sampled depth, even with 6-bit quantization');
  await p.evaluate(()=>{DEV.config({quality:1});DEV.paint();DEV.start(0);DEV.tick(3.25)});
  assert.deepEqual(await p.evaluate(()=>[DEV.state.mode,DEV.state.error]),['run',0]);
 },{browser:{viewport:{width:1600,height:450}},file:process.argv[2]||'check.html'}).catch(e=>{console.error(e);process.exitCode=1});

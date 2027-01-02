@@ -2,7 +2,8 @@
 const run=require('./browser.cjs'),fs=require('node:fs'),path=require('node:path');
 const url=require('node:url').pathToFileURL(path.resolve(__dirname,'../check.html')).href+'#bake';
 run(async(p,snap)=>{
- const atlas=await p.evaluate(()=>{
+ const garageOnly=process.argv.includes('--garage');
+ const atlas=await p.evaluate(garageOnly=>{
   DEV.freeze();
   const {cameraFor,PAINTS,rgb,makePlayer}=DEV,g=DEV.gl,gl=g.gl;
   const size=1792;
@@ -28,8 +29,8 @@ run(async(p,snap)=>{
    if(car>=0){
     yaw=kind===2?0:Math.PI+(side?1:-1)*.875;
     if(kind===2)ideal=305;
-    else ideal=744;
-    quality=kind===2?.91:.895;
+    else ideal=880;
+    quality=kind===2?.91:.938;
    }else{
     const direct=/^(up|down|stop|charge|propeller|wings|swing1|swing2|swing3|gull|gullWing)$/;
     const tilt=/^(portrait|guard)/.test(name)?.038:direct.test(name)?0:/^(coast|snowbank|tide|pillar)$/.test(name)?.31:.122;
@@ -90,18 +91,23 @@ run(async(p,snap)=>{
    'scanner firewall reticle city0 city1 city2 city3 express streetLamp tower concourse regionalJet railSpan approach horizonBow'
   ];
   let turns={house:-.24,yacht:.598,palm0:1.28,palm1:.15,palm2:.41,beacon:.127,maple0:.51,maple1:1.22,maple2:2.51,temple:.41,alpineHouse:-.42,regionalJet:1.13,city0:.35,city1:.6,city2:.59,city3:.36,express:Math.PI*.5,concourse:1.14,streetLamp:.83,pier:.14,snowRails:1.2};
-  for(let m=0;m<4;m++){
-   for(let nm of groups[m].split(' '))bake(nm,nm,m,-1,0,0,turns[nm]||0);
-   for(let type of ['block','swing','jump','duck'])bake(type+m,type+m,m);
+  if(!garageOnly){
+   for(let m=0;m<4;m++){
+    for(let nm of groups[m].split(' '))bake(nm,nm,m,-1,0,0,turns[nm]||0);
+    for(let type of ['block','swing','jump','duck'])bake(type+m,type+m,m);
+   }
+   for(let nm of Object.keys(g.shapes))if(/^(guard|portrait|haz)/.test(nm))bake(nm,nm,+nm.match(/\d/)[0]);
+   for(let nm of ['up','down','stop','propeller','charge','qGate','bossGate'])bake(nm,nm,0);
   }
-  for(let nm of Object.keys(g.shapes))if(/^(guard|portrait|haz)/.test(nm))bake(nm,nm,+nm.match(/\d/)[0]);
-  for(let nm of ['up','down','stop','propeller','charge','qGate','bossGate'])bake(nm,nm,0);
-  for(let j=0;j<3;j++)for(let paint=0;paint<6;paint++)for(let kind=0;kind<3;kind++){
+  for(let j=0;j<3;j++)for(let paint=0;paint<6;paint++)for(let kind=0;kind<(garageOnly?2:3);kind++){
    bake('car'+(j+(kind!==2?3:0)),'car'+j+paint+kind,0,j,kind,paint)
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);return out
- });
- const file=path.resolve(__dirname,'../assets/atlas.json');fs.writeFileSync(file,JSON.stringify(atlas));
+ },garageOnly);
+ const file=path.resolve(__dirname,'../assets/atlas.json');
+ if(garageOnly&&Object.keys(atlas).length!==36)throw Error('Incomplete selection views');
+ const sprites=garageOnly?Object.assign(JSON.parse(fs.readFileSync(file,'utf8')),atlas):atlas;
+ fs.writeFileSync(file,JSON.stringify(sprites));
  console.log(fs.statSync(file).size+' bytes',Object.keys(atlas).length+' sprites',Object.entries(atlas).filter(([n,x])=>x[4].length<220).map(([n,x])=>[n,x[4].length]));
- for(let name of ['car000','car011','car002','portrait0','portrait1','portrait2','portrait3','temple','palm1','jump1','block0','gondola','duck0','city3'])console.log(name,atlas[name].slice(0,4));
+ for(let name of ['car000','car011','car002','portrait0','portrait1','portrait2','portrait3','temple','palm1','jump1','block0','gondola','duck0','city3'])if(sprites[name])console.log(name,sprites[name].slice(0,4));
 },{url}).catch(e=>{console.error(e);process.exitCode=1})
